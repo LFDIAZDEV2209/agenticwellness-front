@@ -68,7 +68,8 @@ function TimelineContent({ patientId, mayExport }: { patientId: string; mayExpor
   const exportRequest = useRef<AbortController | null>(null);
   const current = result?.selection === selection ? result : undefined;
   const data = current?.data;
-  const kinds = { ajuste: t("Ajuste semanal"), sin: t("Semana sin ajuste"), meta: t("Meta alcanzada"), modo: t("Cambio de fase") };
+  const kinds = { ajuste: t("Ajuste semanal"), sin: t("Semana sin ajuste"), meta: t("Meta alcanzada"), modo: t("Cambio de fase"),
+    pausa_ej: t("Pausa de ejercicio"), reanudar_ej: t("Fin de pausa de ejercicio") };
   const dateFormat = new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
   const numberFormat = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 });
 

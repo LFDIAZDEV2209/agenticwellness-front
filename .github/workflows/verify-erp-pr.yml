@@ -42,3 +42,6 @@ jobs:
 
       - name: Probar historial legal y exportación CSV
         run: yarn e2e e2e/legal-acceptances.spec.ts --project=chromium-desktop --reporter=line
+
+      - name: Probar bitácora del Motor 365 en Perfil 360
+        run: yarn e2e e2e/motor-timeline.spec.ts --project=chromium-desktop --reporter=line

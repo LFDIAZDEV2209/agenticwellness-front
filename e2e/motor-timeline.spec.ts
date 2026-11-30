@@ -79,3 +79,23 @@ test("rechaza el perfil ajeno y no presenta ningún historial", async ({ page })
   await expect(page.getByRole("alert").filter({ hasText: "No tienes acceso a la bitácora de esta persona." })).toBeVisible();
   await expect(page.getByRole("button", { name: "Descargar CSV" })).toHaveCount(0);
 });
+
+test("distingue pausa y reanudación del ejercicio sin confundirlas con una fase", async ({ page }) => {
+  await mockProfile360Http(page, { permissions: ["Patients.View", "Program.Profile360View", "Program.Export"] });
+  const events = [{ ...example, kind: "reanudar_ej", messageEs: "El motor registró el fin de la pausa de ejercicio.", day: 16 },
+    { ...example, id: "bb433532-c3a5-4815-8726-e2955ae14580", kind: "pausa_ej", messageEs: "El motor registró una pausa de ejercicio.", day: 14 },
+    { ...example, id: "03c15126-6cff-4c33-a040-ed5b2f36ba84", kind: "modo", messageEs: "Cambio de fase QA." }];
+  await page.route(`${api}?*`, route => {
+    const kind = new URL(route.request().url()).searchParams.get("kind");
+    return route.fulfill({ json: { events: kind ? events.filter(event => event.kind === kind) : events, page: 1, hasNext: false } });
+  });
+  await page.goto(timeline);
+  await expect(page.getByRole("heading", { name: "Pausa de ejercicio", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Fin de pausa de ejercicio" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cambio de fase" })).toBeVisible();
+  await page.getByLabel("Tipo de evento").selectOption({ label: "Pausa de ejercicio" });
+  await page.getByRole("button", { name: "Aplicar filtros" }).click();
+  await expect(page.getByText("El motor registró una pausa de ejercicio.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Fin de pausa de ejercicio" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Cambio de fase" })).toHaveCount(0);
+});

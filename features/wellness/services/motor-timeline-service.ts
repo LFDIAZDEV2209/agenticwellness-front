@@ -1,7 +1,7 @@
 import { apiFetch } from "@/lib/api/http";
 import { env } from "@/lib/config/env";
 
-export type MotorEventKind = "ajuste" | "sin" | "meta" | "modo";
+export type MotorEventKind = "ajuste" | "sin" | "meta" | "modo" | "pausa_ej" | "reanudar_ej";
 export type MotorEventFilter = { from: string; to: string; kind: string };
 
 export interface MotorTimelineEvent {
