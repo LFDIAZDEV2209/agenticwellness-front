@@ -97,7 +97,8 @@ export function MotorPlanDayCard({ patientId, refresh, onOpenCalendar }: {
             ? "missing" : error instanceof ApiError && error.status === 409 &&
               error.extensions?.error === "plan_locked" ? "locked" : "error";
           const reason = status === "locked" && error instanceof ApiError ? motorPlanBlockReason(error) : undefined;
-          setLoaded(previous => status === "error" && previous?.key === key && "plan" in previous.result
+          setLoaded(previous => status === "error" && previous?.key === key && "plan" in previous.result &&
+            !previous.result.plan.requiresLiveContentReview
             ? { key, result: { ...previous.result, stale: true } }
             : { key, result: { status, reason } });
         },
