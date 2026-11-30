@@ -81,18 +81,18 @@ export function TopicsTab() {
                     })}
                   >
                     <li>
-                      <ToneBadge tone="success">
-                        {t("Revisión de prompts")}
+                      <ToneBadge tone="info">
+                        {t("Revisión heurística de prompts")}
                       </ToneBadge>
                     </li>
                     <li>
-                      <ToneBadge tone="success">
-                        {t("Pruebas desde el ERP")}
+                      <ToneBadge tone="info">
+                        {t("Pruebas manuales desde el ERP")}
                       </ToneBadge>
                     </li>
                     <li>
                       <ToneBadge tone="warning">
-                        {t("Bloqueo automático: próximamente")}
+                        {t("Bloqueo automático: no disponible")}
                       </ToneBadge>
                     </li>
                   </ul>
@@ -106,7 +106,7 @@ export function TopicsTab() {
       <p className="flex items-start gap-2 text-sm text-muted-foreground">
         <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         {t(
-          "La lista es de solo lectura por ahora; la edición estará disponible próximamente.",
+          "La lista es de solo lectura; editarla requiere soporte del servidor.",
         )}
       </p>
     </section>

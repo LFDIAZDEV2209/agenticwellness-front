@@ -6,13 +6,14 @@ import {
   Ban,
   FileCheck2,
   FlaskConical,
+  Info,
   MessageSquareText,
   ScrollText,
   ShieldCheck,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { fetchAgentTypes } from "@/features/agents/services/agents-service";
 import type { AgentType } from "@/features/agents/types";
 import { cn } from "@/lib/utils";
 import { useAppContext } from "@/providers/context-provider";
@@ -20,6 +21,7 @@ import { useT } from "@/providers/i18n-provider";
 import { useAsyncResource } from "../hooks/use-async-resource";
 import { PROHIBITED_TOPICS } from "../policy/prohibited-topics";
 import {
+  fetchAllAgents,
   loadLegalValidity,
   loadPublishedPrompts,
 } from "../services/governance-service";
@@ -37,16 +39,22 @@ function isTab(value: string | null): value is TabId {
   return TABS.includes(value as TabId);
 }
 
+type StatTone = "success" | "warning" | "danger" | "neutral";
+
 export function AiGovernancePage() {
   const t = useT();
   const { can } = useAppContext();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const requested = searchParams.get("tab");
-  const tab: TabId = isTab(requested) ? requested : "prompts";
-  const [executionId, setExecutionId] = useState<string | null>(null);
   const canLegal = can("LegalDocuments.View");
+  const requested = searchParams.get("tab");
+  // Un enlace directo a una pestaña sin permiso cae en la primera permitida.
+  const tab: TabId =
+    isTab(requested) && (requested !== "legal" || canLegal)
+      ? requested
+      : "prompts";
+  const [executionId, setExecutionId] = useState<string | null>(null);
   const tabStrip = useRef<HTMLDivElement>(null);
 
   // En móvil la barra de pestañas se desplaza: mantener visible la pestaña activa.
@@ -57,10 +65,7 @@ export function AiGovernancePage() {
   }, [tab]);
 
   const prompts = useAsyncResource(loadPublishedPrompts, "prompts");
-  const agents = useAsyncResource(
-    async () => (await fetchAgentTypes(1, 100)).data,
-    "agents",
-  );
+  const agents = useAsyncResource(fetchAllAgents, "agents");
   const legal = useAsyncResource(
     () => (canLegal ? loadLegalValidity() : Promise.resolve([])),
     `legal:${canLegal}`,
@@ -88,39 +93,71 @@ export function AiGovernancePage() {
   );
   const publishedAgents = useMemo(
     () =>
-      (prompts.data ?? [])
+      (prompts.data?.prompts ?? [])
         .filter((item) => !item.failed)
         .map((item) => item.agent),
     [prompts.data],
   );
 
-  const blocked =
-    prompts.data?.filter((item) => item.lint?.status === "blocked").length ?? 0;
-  const review =
-    prompts.data?.filter((item) => item.lint?.status === "review").length ?? 0;
+  const items = prompts.data?.prompts ?? [];
+  const blocked = items.filter(
+    (item) => item.lint?.status === "blocked",
+  ).length;
+  const review = items.filter((item) => item.lint?.status === "review").length;
+  const unread = prompts.data?.unreadCount ?? 0;
+  const publishedCount = prompts.data?.publishedCount ?? 0;
   const vigentes = legal.data?.filter((item) => item.current).length ?? 0;
+
+  /**
+   * Nunca se muestra "0 con éxito" si faltan datos: sin catálogo es "no disponible"
+   * y con versiones sin leer es "cobertura parcial".
+   */
+  function promptStat(
+    count: number,
+    foundTone: StatTone,
+  ): { value: string; tone: StatTone; note: string } {
+    if (prompts.loading) return { value: "…", tone: "neutral", note: "" };
+    if (prompts.error || !prompts.data)
+      return { value: "—", tone: "warning", note: t("No disponible") };
+    if (unread > 0) {
+      return {
+        value: String(count),
+        tone: count > 0 ? foundTone : "warning",
+        note: t("Cobertura parcial: {read} de {total} revisados", {
+          read: String(publishedCount - unread),
+          total: String(publishedCount),
+        }),
+      };
+    }
+    return {
+      value: String(count),
+      tone: count > 0 ? foundTone : "success",
+      note: t("Revisión heurística"),
+    };
+  }
+
+  const blockedStat = promptStat(blocked, "danger");
+  const reviewStat = promptStat(review, "warning");
 
   const tabs: {
     id: TabId;
     label: string;
     icon: typeof Ban;
     hidden?: boolean;
-    count?: string;
+    badge?: string;
   }[] = [
     {
       id: "prompts",
       label: t("Prompts"),
       icon: MessageSquareText,
-      count: prompts.loading ? undefined : String(blocked + review),
+      badge:
+        prompts.loading || prompts.error
+          ? undefined
+          : String(blocked + review + unread),
     },
-    {
-      id: "topics",
-      label: t("Temas prohibidos"),
-      icon: Ban,
-      count: String(PROHIBITED_TOPICS.length),
-    },
-    { id: "audit", label: t("Auditoría"), icon: ScrollText },
-    { id: "tests", label: t("Pruebas seguras"), icon: FlaskConical },
+    { id: "topics", label: t("Temas prohibidos"), icon: Ban },
+    { id: "audit", label: t("Consultas de IA"), icon: ScrollText },
+    { id: "tests", label: t("Pruebas de respuestas"), icon: FlaskConical },
     {
       id: "legal",
       label: t("Avisos legales"),
@@ -134,10 +171,22 @@ export function AiGovernancePage() {
       <PageHeader
         title={t("IA segura y avisos legales")}
         description={t(
-          "Administra lo que la IA puede decir: prompts, temas prohibidos, auditoría sin identificadores y avisos legales vigentes.",
+          "Revisa prompts publicados, temas prohibidos, consultas de IA y avisos legales vigentes.",
         )}
         icon={ShieldCheck}
       />
+
+      <Alert>
+        <Info />
+        <AlertTitle>
+          {t("Alcance actual: revisión y pruebas manuales")}
+        </AlertTitle>
+        <AlertDescription>
+          {t(
+            "Las comprobaciones de esta pantalla son heurísticas de apoyo. Todavía no impiden activar un prompt, no bloquean respuestas en ejecución y las consultas no llegan anonimizadas. Eso depende de cambios pendientes en el servidor.",
+          )}
+        </AlertDescription>
+      </Alert>
 
       <ul
         aria-label={t("Estado de la política")}
@@ -145,14 +194,9 @@ export function AiGovernancePage() {
       >
         <PolicyStat
           label={t("Prompts que conceden temas prohibidos")}
-          value={prompts.loading ? "…" : String(blocked)}
-          tone={blocked > 0 ? "danger" : "success"}
+          {...blockedStat}
         />
-        <PolicyStat
-          label={t("Prompts por revisar")}
-          value={prompts.loading ? "…" : String(review)}
-          tone={review > 0 ? "warning" : "success"}
-        />
+        <PolicyStat label={t("Prompts por revisar")} {...reviewStat} />
         <PolicyStat
           label={t("Temas prohibidos")}
           value={String(PROHIBITED_TOPICS.length)}
@@ -160,9 +204,22 @@ export function AiGovernancePage() {
         />
         <PolicyStat
           label={t("Avisos legales vigentes")}
-          value={!canLegal ? "—" : legal.loading ? "…" : String(vigentes)}
+          value={
+            !canLegal
+              ? "—"
+              : legal.loading
+                ? "…"
+                : legal.error
+                  ? "—"
+                  : String(vigentes)
+          }
           tone={
-            canLegal && !legal.loading && vigentes === 0 ? "warning" : "neutral"
+            canLegal && !legal.loading && (legal.error || vigentes === 0)
+              ? "warning"
+              : "neutral"
+          }
+          note={
+            !canLegal ? t("Sin permiso") : legal.error ? t("No disponible") : ""
           }
         />
       </ul>
@@ -173,17 +230,22 @@ export function AiGovernancePage() {
         className="flex min-w-0 flex-col gap-5"
       >
         <div ref={tabStrip} className="-mx-1 snap-x overflow-x-auto px-1 pb-1">
-          <TabsList aria-label={t("Secciones de IA segura")} className="max-w-none justify-start">
+          <TabsList
+            aria-label={t("Secciones de IA segura")}
+            className="max-w-none justify-start"
+          >
             {tabs
               .filter((item) => !item.hidden)
-              .map(({ id, label, icon: Icon, count }) => (
+              .map(({ id, label, icon: Icon, badge }) => (
                 <TabsTrigger key={id} value={id}>
                   <Icon data-icon="inline-start" aria-hidden="true" />
                   {label}
-                  {count !== undefined && count !== "0" && id === "prompts" && (
+                  {badge !== undefined && badge !== "0" && (
                     <span className="ml-1 rounded-full bg-warning-soft px-1.5 text-[11px] font-semibold text-warning-soft-foreground tabular-nums">
-                      <span className="sr-only">{t("por revisar:")} </span>
-                      {count}
+                      <span className="sr-only">
+                        {t("requieren atención:")}{" "}
+                      </span>
+                      {badge}
                     </span>
                   )}
                 </TabsTrigger>
@@ -225,32 +287,37 @@ export function AiGovernancePage() {
   );
 }
 
-const statTone = {
+const statTone: Record<StatTone, string> = {
   success: "border-success/30",
   warning: "border-warning/40",
   danger: "border-destructive/40",
   neutral: "border-border",
-} as const;
+};
 
-const statDot = {
+const statDot: Record<StatTone, string> = {
   success: "bg-success",
   warning: "bg-warning",
   danger: "bg-destructive",
   neutral: "bg-muted-foreground/40",
-} as const;
+};
 
 function PolicyStat({
   label,
   value,
   tone,
+  note,
 }: {
   label: string;
   value: string;
-  tone: keyof typeof statTone;
+  tone: StatTone;
+  note?: string;
 }) {
   return (
     <li
-      className={cn("flex min-w-0 flex-col gap-1 rounded-2xl border bg-card p-3 sm:p-4", statTone[tone])}
+      className={cn(
+        "flex min-w-0 flex-col gap-1 rounded-2xl border bg-card p-3 sm:p-4",
+        statTone[tone],
+      )}
     >
       <span className="flex items-center gap-2 text-xs leading-snug text-muted-foreground">
         <span
@@ -262,6 +329,7 @@ function PolicyStat({
       <span className="font-heading text-xl font-bold tabular-nums sm:text-2xl">
         {value}
       </span>
+      {note && <span className="text-xs text-muted-foreground">{note}</span>}
     </li>
   );
 }

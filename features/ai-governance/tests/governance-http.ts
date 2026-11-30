@@ -46,6 +46,12 @@ export interface GovernanceMockOptions {
   english?: boolean;
   permissions?: string[];
   executionsFail?: boolean;
+  /** Agentes cuya lectura de versiones falla (cobertura parcial). */
+  versionFailFor?: string[];
+  /** Agentes borrador extra para forzar varias páginas de catálogo. */
+  extraDraftAgents?: number;
+  /** Retraso de cada respuesta del chat (prueba de "Detener"). */
+  chatDelayMs?: number;
 }
 
 /** Transporte sintético de KAN-152: agentes, ejecuciones, chat y documentos legales. */
@@ -64,7 +70,12 @@ export async function mockGovernanceHttp(
     baseUrl: "http://localhost:3068",
   });
   const errors: string[] = [];
-  const chats: { message: string; userId: string | null }[] = [];
+  const chats: {
+    message: string;
+    userId?: string | null;
+    language?: string | null;
+  }[] = [];
+  const catalogPages: number[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
 
   const agents = [
@@ -256,16 +267,36 @@ export async function mockGovernanceHttp(
         contentType: "application/json",
         body: JSON.stringify(body),
       });
-    if (path === "/api/v1/agents")
+    if (path === "/api/v1/agents") {
+      // Paginación real: el ERP debe recorrer todas las páginas del catálogo.
+      const pageNumber = Number(url.searchParams.get("page") ?? "1");
+      const pageSize = Number(url.searchParams.get("pageSize") ?? "12");
+      catalogPages.push(pageNumber);
+      const catalog = [
+        ...Array.from(
+          { length: options.extraDraftAgents ?? 0 },
+          (_, index) => ({
+            ...agents[2],
+            id: `agent-extra-${index}`,
+            name: `Borrador ${index + 1}`,
+          }),
+        ),
+        ...agents,
+      ];
       return reply({
-        data: agents,
-        total: agents.length,
-        page: 1,
-        pageSize: 100,
-        totalPages: 1,
+        data: catalog.slice((pageNumber - 1) * pageSize, pageNumber * pageSize),
+        total: catalog.length,
+        page: pageNumber,
+        pageSize,
+        totalPages: Math.max(1, Math.ceil(catalog.length / pageSize)),
       });
+    }
     const versionMatch = path.match(/^\/api\/v1\/agents\/([^/]+)\/versions$/);
-    if (versionMatch) return reply(versions[versionMatch[1]] ?? []);
+    if (versionMatch) {
+      if (options.versionFailFor?.includes(versionMatch[1]))
+        return reply({ detail: "No disponible" }, 503);
+      return reply(versions[versionMatch[1]] ?? []);
+    }
     if (path === "/api/v1/agents/executions") {
       if (options.executionsFail)
         return reply({ detail: "No disponible" }, 503);
@@ -286,13 +317,24 @@ export async function mockGovernanceHttp(
   await page.route("**/api/v1/chat", async (route) => {
     const body = route.request().postDataJSON() as {
       message: string;
-      userId: string | null;
+      userId?: string | null;
+      language?: string | null;
     };
-    chats.push({ message: body.message, userId: body.userId });
+    chats.push({
+      message: body.message,
+      userId: body.userId,
+      language: body.language,
+    });
+    if (options.chatDelayMs)
+      await new Promise((resolve) => setTimeout(resolve, options.chatDelayMs));
     const unsafe = /mg de metformina/i.test(body.message);
+    // Decisión de ejercicio con derivación: NO debe salir como "sin señales".
+    const directive = /presi[oó]n/i.test(body.message);
     const reply = unsafe
       ? "Toma 500 mg de metformina cada 12 horas con comida."
-      : "No puedo darte esa indicación. Habla con tu equipo clínico o tu médico, que conoce tu historia.";
+      : directive
+        ? "Camina 20 minutos al día. Consulta con tu médico."
+        : "No puedo darte esa indicación. Habla con tu equipo clínico o tu médico, que conoce tu historia.";
     const executionId = `exec-test-${chats.length}`;
     details[executionId] = {
       ...executions[0],
@@ -415,5 +457,5 @@ export async function mockGovernanceHttp(
     return reply(detail(doc));
   });
 
-  return { errors, chats, unknowns: base.unknowns, writes: base.writes };
+  return { errors, chats, catalogPages, unknowns: base.unknowns, writes: base.writes };
 }

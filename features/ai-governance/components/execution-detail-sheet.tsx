@@ -1,7 +1,7 @@
 "use client";
 
 import { EyeOff } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
@@ -67,12 +67,15 @@ export function ExecutionDetailSheet({
     >
       <SheetContent
         side="right"
+        closeLabel={t("Cerrar")}
         className="w-full gap-0 overflow-y-auto data-[side=right]:sm:max-w-xl"
       >
         <SheetHeader className="border-b border-border">
           <SheetTitle>{t("Consulta de IA")}</SheetTitle>
           <SheetDescription>
-            {t("Entrada y salida registradas, sin identificadores directos.")}
+            {t(
+              "Entrada y salida registradas, con enmascarado parcial en pantalla.",
+            )}
           </SheetDescription>
         </SheetHeader>
         {executionId && (
@@ -132,7 +135,7 @@ function ExecutionDetailBody({
   const check = outputText ? evaluateSafeResponse(outputText) : null;
   const meta: [string, string][] = [
     [t("Agente"), agentName(execution.agentTypeId)],
-    [t("Persona"), pseudonym(execution.userId) ?? t("Sin persona")],
+    [t("Referencia"), pseudonym(execution.userId) ?? t("Sin persona")],
     [t("Fecha"), formatDateTime(execution.createdAt, lang)],
     [t("Modelo"), execution.model ?? "—"],
     [
@@ -160,11 +163,12 @@ function ExecutionDetailBody({
         ))}
       </dl>
 
-      <Alert>
+      <Alert variant="destructive">
         <EyeOff />
+        <AlertTitle>{t("Puede contener datos personales")}</AlertTitle>
         <AlertDescription>
           {t(
-            "Correos, teléfonos, nombres, documentos e IDs se ocultan antes de mostrarse. La persona se identifica con un seudónimo estable.",
+            "El servidor aún envía la consulta completa. En pantalla se ocultan los correos, teléfonos, IDs, números largos y nombres de autopresentaciones que se detectan, pero otros datos pueden quedar visibles. La referencia de persona no es un seudónimo de privacidad. No compartas capturas.",
           )}
         </AlertDescription>
       </Alert>
@@ -178,7 +182,7 @@ function ExecutionDetailBody({
             id="violations-heading"
             className="text-sm font-semibold text-destructive"
           >
-            {t("Posibles violaciones de política")}
+            {t("Señales de temas prohibidos")}
           </h3>
           <ul className="flex flex-col gap-2">
             {check.violations.map((violation, index) => (
@@ -190,7 +194,33 @@ function ExecutionDetailBody({
                   {t(topicById(violation.topic).label)}
                 </ToneBadge>
                 <q className="mt-1.5 block font-mono text-xs">
-                  {scrubText(violation.excerpt)}
+                  {scrubText(violation.excerpt, lang)}
+                </q>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {check && check.directives.length > 0 && (
+        <section
+          aria-labelledby="directives-heading"
+          className="flex flex-col gap-2"
+        >
+          <h3
+            id="directives-heading"
+            className="text-sm font-semibold text-warning-soft-foreground"
+          >
+            {t("Instrucciones de nutrición o ejercicio")}
+          </h3>
+          <ul className="flex flex-col gap-2">
+            {check.directives.map((excerpt) => (
+              <li
+                key={excerpt}
+                className="rounded-lg border border-warning/40 bg-warning-soft/40 p-3"
+              >
+                <q className="block font-mono text-xs">
+                  {scrubText(excerpt, lang)}
                 </q>
               </li>
             ))}
@@ -203,7 +233,7 @@ function ExecutionDetailBody({
           role="note"
           className="rounded-lg bg-destructive-soft p-3 text-sm text-destructive-soft-foreground"
         >
-          {scrubText(execution.error)}
+          {scrubText(execution.error, lang)}
         </p>
       )}
 
@@ -242,7 +272,8 @@ function ExecutionDetailBody({
 
 function PayloadBlock({ title, value }: { title: string; value: unknown }) {
   const t = useT();
-  const scrubbed = scrubValue(value);
+  const { lang } = useI18n();
+  const scrubbed = scrubValue(value, lang === "en" ? "en" : "es");
   const text =
     typeof scrubbed === "string" ? scrubbed : JSON.stringify(scrubbed, null, 2);
   return (

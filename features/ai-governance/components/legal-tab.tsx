@@ -80,7 +80,7 @@ export function LegalTab({
           </h2>
           <p className="text-sm text-muted-foreground">
             {t(
-              "La app muestra siempre la última versión publicada de cada aviso. Publicar una versión nueva reemplaza la vigente al instante.",
+              "Versión publicada vigente de cada aviso según el ERP. Publicar una versión nueva reemplaza la vigente al instante.",
             )}
           </p>
         </div>
@@ -173,10 +173,10 @@ export function LegalTab({
                     aria-hidden="true"
                     className="size-4 text-primary"
                   />
-                  {t("Así lo ve la app")}
+                  {t("Vista previa del contenido publicado")}
                 </CardTitle>
                 <CardDescription>
-                  {t("Contenido publicado que reciben las personas.")}
+                  {t("Mostrarlo en la app móvil está pendiente de integración.")}
                 </CardDescription>
                 {published.length > 1 && (
                   <CardAction className="w-56 max-w-full">

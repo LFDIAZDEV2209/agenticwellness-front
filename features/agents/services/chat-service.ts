@@ -7,6 +7,8 @@ export interface ChatRequestPayload {
   threadId?: string | null;
   agentTypeId?: string | null;
   userId?: string | null;
+  /** Idioma de la consulta (`ChatRequestDto.Language` en el backend). */
+  language?: "es" | "en" | null;
 }
 
 export interface ChatResult {

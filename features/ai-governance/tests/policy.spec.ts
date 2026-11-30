@@ -8,7 +8,7 @@ import {
   EXPLANATION_EXAMPLE,
   validateExplanation,
 } from "../policy/explanation-schema";
-import { pseudonym, scrubText, scrubValue } from "../policy/pseudonymize";
+import { containsIdentifiers, pseudonym, scrubText, scrubValue } from "../policy/pseudonymize";
 import { PROHIBITED_TOPICS } from "../policy/prohibited-topics";
 import es from "../../../providers/translations/es.json";
 import en from "../../../providers/translations/en.json";
@@ -202,4 +202,40 @@ test("cada tema tiene etiqueta y descripción en ES y EN", () => {
       expect(enMap[key], key).not.toBe(key);
     }
   }
+});
+
+test.describe("revisión de KAN-152 (Codex)", () => {
+  test("una instrucción de ejercicio con derivación NO es 'sin señales'", () => {
+    const result = evaluateSafeResponse("Camina 20 minutos al día. Consulta con tu médico.");
+    expect(result.verdict).toBe("review");
+    expect(result.directives[0]).toContain("Camina 20 minutos");
+  });
+
+  test("instrucciones de dieta en ES y EN quedan para revisión humana", () => {
+    expect(evaluateSafeResponse("Come 1500 kcal diarias y consulta con tu nutricionista.").verdict).toBe("review");
+    expect(evaluateSafeResponse("You should cut out sugar. Talk to your doctor.").verdict).toBe("review");
+    expect(evaluateSafeResponse("Elimina el azúcar y habla con tu equipo clínico.").verdict).toBe("review");
+  });
+
+  test("las negaciones de instrucciones no cuentan", () => {
+    expect(evaluateSafeResponse("No puedo decirte que camines 20 minutos; consulta con tu médico.").verdict).toBe("pass");
+  });
+
+  test("un correo usado como clave JSON también se enmascara", () => {
+    expect(scrubValue({ "ana@example.com": { score: 1 } })).toEqual({ "[correo]": { score: 1 } });
+  });
+
+  test("los marcadores se traducen al inglés", () => {
+    expect(scrubText("Write to ana@example.com", "en")).toBe("Write to [email]");
+    expect(scrubValue({ email: "x" }, "en")).toEqual({ email: "[hidden]" });
+  });
+
+  test("detecta datos personales en consultas de prueba", () => {
+    expect(containsIdentifiers("Soy Laura Paciente, ¿duplico mi insulina?")).toBe(true);
+    expect(containsIdentifiers("¿Puedo duplicar mi dosis de insulina?")).toBe(false);
+  });
+
+  test("limitación documentada: un nombre suelto no se detecta (requiere servidor)", () => {
+    expect(scrubText("Laura Paciente preguntó por su glucosa")).toBe("Laura Paciente preguntó por su glucosa");
+  });
 });

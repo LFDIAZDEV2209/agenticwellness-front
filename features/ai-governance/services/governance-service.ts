@@ -24,16 +24,37 @@ export interface PublishedPrompt {
   failed: boolean;
 }
 
-const MAX_AGENTS = 100;
+const PAGE_SIZE = 50;
+/** Tope de seguridad: evita bucles si el backend reporta páginas incoherentes. */
+const MAX_PAGES = 40;
+
+/** Recorre todas las páginas del catálogo de agentes. */
+export async function fetchAllAgents(): Promise<AgentType[]> {
+  const agents: AgentType[] = [];
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const result = await fetchAgentTypes(page, PAGE_SIZE);
+    agents.push(...result.data);
+    if (page >= result.totalPages || result.data.length === 0) break;
+  }
+  return agents;
+}
+
+export interface PromptCoverage {
+  prompts: PublishedPrompt[];
+  /** Agentes con versión activa en el catálogo. */
+  publishedCount: number;
+  /** Versiones activas que no se pudieron leer ni revisar. */
+  unreadCount: number;
+}
 
 /** Lee las versiones activas de todos los agentes y revisa sus prompts. */
-export async function loadPublishedPrompts(): Promise<PublishedPrompt[]> {
-  const page = await fetchAgentTypes(1, MAX_AGENTS);
-  const published = page.data.filter((agent) => agent.activeVersionId);
+export async function loadPublishedPrompts(): Promise<PromptCoverage> {
+  const agents = await fetchAllAgents();
+  const published = agents.filter((agent) => agent.activeVersionId);
   const results = await Promise.allSettled(
     published.map((agent) => fetchVersions(agent.id)),
   );
-  return published.map((agent, index) => {
+  const prompts = published.map((agent, index): PublishedPrompt => {
     const result = results[index];
     if (result.status === "rejected") {
       return { agent, version: null, prompt: "", lint: null, failed: true };
@@ -48,6 +69,11 @@ export async function loadPublishedPrompts(): Promise<PublishedPrompt[]> {
       .join("\n\n");
     return { agent, version, prompt, lint: lintPrompt(prompt), failed: false };
   });
+  return {
+    prompts,
+    publishedCount: published.length,
+    unreadCount: prompts.filter((item) => item.failed).length,
+  };
 }
 
 export interface LegalValidity {

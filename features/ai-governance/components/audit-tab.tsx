@@ -7,7 +7,9 @@ import {
   Eye,
   RefreshCw,
   ScrollText,
+  ShieldAlert,
 } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -110,11 +112,11 @@ export function AuditTab({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex max-w-2xl flex-col gap-1">
           <h2 id="audit-heading" className="font-heading text-lg font-semibold">
-            {t("Auditoría de consultas")}
+            {t("Consultas de IA")}
           </h2>
           <p className="text-sm text-muted-foreground">
             {t(
-              "Cada consulta a la IA queda registrada. Las personas aparecen con seudónimo y el contenido se muestra sin identificadores directos.",
+              "Inspección de las consultas registradas por el monitoreo de agentes. Las personas aparecen con una referencia corta y el contenido se enmascara parcialmente en pantalla.",
             )}
           </p>
         </div>
@@ -128,6 +130,16 @@ export function AuditTab({
           {t("Actualizar")}
         </Button>
       </div>
+
+      <Alert variant="destructive">
+        <ShieldAlert />
+        <AlertTitle>{t("No es una auditoría anonimizada")}</AlertTitle>
+        <AlertDescription>
+          {t(
+            "El servidor todavía envía identificadores y el contenido completo de cada consulta. Úsala solo para revisión interna: la auditoría sin identificadores depende de un cambio pendiente en el servidor.",
+          )}
+        </AlertDescription>
+      </Alert>
 
       <form
         onSubmit={apply}
@@ -235,7 +247,7 @@ export function AuditTab({
                 <TableRow>
                   <TableHead scope="col">{t("Fecha")}</TableHead>
                   <TableHead scope="col">{t("Agente")}</TableHead>
-                  <TableHead scope="col">{t("Persona")}</TableHead>
+                  <TableHead scope="col">{t("Referencia")}</TableHead>
                   <TableHead scope="col">{t("Estado")}</TableHead>
                   <TableHead scope="col" className="text-right">
                     {t("Latencia")}

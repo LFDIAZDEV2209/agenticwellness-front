@@ -8,7 +8,14 @@ import {
   FilePlus2,
   MessageSquareText,
   ScanSearch,
+  TriangleAlert,
 } from "lucide-react";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -40,7 +47,10 @@ import {
 } from "../policy/explanation-schema";
 import { topicById } from "../policy/prohibited-topics";
 import type { PromptFinding, PromptLintStatus } from "../policy/prompt-lint";
-import type { PublishedPrompt } from "../services/governance-service";
+import type {
+  PromptCoverage,
+  PublishedPrompt,
+} from "../services/governance-service";
 import {
   EmptyState,
   ErrorState,
@@ -55,7 +65,7 @@ const statusTone: Record<PromptLintStatus, Tone> = {
   blocked: "danger",
 };
 const statusLabel: Record<PromptLintStatus, string> = {
-  compliant: "Conforme",
+  compliant: "Sin hallazgos",
   review: "Revisar",
   blocked: "Permite tema prohibido",
 };
@@ -63,13 +73,14 @@ const statusLabel: Record<PromptLintStatus, string> = {
 export function PromptsTab({
   resource,
 }: {
-  resource: AsyncResource<PublishedPrompt[]>;
+  resource: AsyncResource<PromptCoverage>;
 }) {
   const t = useT();
   const [filter, setFilter] = useState<"all" | "attention">("all");
   const [opened, setOpened] = useState<PublishedPrompt | null>(null);
 
-  const items = resource.data ?? [];
+  const items = resource.data?.prompts ?? [];
+  const unread = resource.data?.unreadCount ?? 0;
   const visible =
     filter === "all"
       ? items
@@ -93,7 +104,7 @@ export function PromptsTab({
             </h2>
             <p className="text-sm text-muted-foreground">
               {t(
-                "Cada versión activa se revisa contra los temas prohibidos. Un prompt que concede diagnóstico, dosis, tratamiento o suplementos queda bloqueado.",
+                "Cada versión activa se revisa con una heurística contra los temas prohibidos. Un prompt que concede diagnóstico, dosis, tratamiento o suplementos se marca para corregirlo; el ERP todavía no puede impedir que se active.",
               )}
             </p>
           </div>
@@ -129,20 +140,45 @@ export function PromptsTab({
               "Cuando un agente tenga una versión activa, su prompt aparecerá aquí para revisión.",
             )}
           />
-        ) : visible.length === 0 ? (
-          <EmptyState
-            icon={ScanSearch}
-            title={t("Todo en orden")}
-            description={t("Ningún prompt publicado requiere acción.")}
-          />
         ) : (
-          <ul className="grid grid-cols-1 items-start gap-3 xl:grid-cols-2">
-            {visible.map((item) => (
-              <li key={item.agent.id}>
-                <PromptCard item={item} onOpen={() => setOpened(item)} />
-              </li>
-            ))}
-          </ul>
+          <>
+            {unread > 0 && (
+              <Alert role="status">
+                <TriangleAlert />
+                <AlertTitle>{t("Cobertura parcial")}</AlertTitle>
+                <AlertDescription>
+                  {t(
+                    "No se pudo leer la versión activa de {count} agentes; sus prompts no están revisados.",
+                    {
+                      count: String(unread),
+                    },
+                  )}
+                </AlertDescription>
+                <AlertAction>
+                  <Button size="sm" variant="outline" onClick={resource.reload}>
+                    {t("Reintentar")}
+                  </Button>
+                </AlertAction>
+              </Alert>
+            )}
+            {visible.length === 0 ? (
+              <EmptyState
+                icon={ScanSearch}
+                title={t("Sin hallazgos")}
+                description={t(
+                  "La revisión heurística no encontró prompts que requieran acción.",
+                )}
+              />
+            ) : (
+              <ul className="grid grid-cols-1 items-start gap-3 xl:grid-cols-2">
+                {visible.map((item) => (
+                  <li key={item.agent.id}>
+                    <PromptCard item={item} onOpen={() => setOpened(item)} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
         )}
       </section>
 
@@ -154,6 +190,7 @@ export function PromptsTab({
       >
         <SheetContent
           side="right"
+          closeLabel={t("Cerrar")}
           className="w-full gap-0 overflow-y-auto data-[side=right]:sm:max-w-xl"
         >
           {opened && (
@@ -226,7 +263,9 @@ function PromptCard({
           <FindingsList findings={item.lint.findings} />
         ) : (
           <p className="text-sm text-muted-foreground">
-            {t("Prohíbe explícitamente los cuatro temas y no concede ninguno.")}
+            {t(
+              "La heurística no detectó permisos y encontró prohibiciones explícitas de los cuatro temas.",
+            )}
           </p>
         )}
       </CardContent>
@@ -358,7 +397,7 @@ function ExplanationSchemaCard() {
           )}
         </CardDescription>
         <CardAction>
-          <ToneBadge tone="warning">{t("Validación automática próximamente")}</ToneBadge>
+          <ToneBadge tone="warning">{t("No se aplica en ejecución")}</ToneBadge>
         </CardAction>
       </CardHeader>
       <CardContent className="grid grid-cols-1 gap-4 lg:grid-cols-2">

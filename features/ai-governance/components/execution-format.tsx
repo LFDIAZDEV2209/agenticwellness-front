@@ -35,9 +35,9 @@ export function ExecutionStatusBadge({ status }: { status: string }) {
 }
 
 const verdictMap: Record<SafeResponseVerdict, { tone: Tone; label: string }> = {
-  pass: { tone: "success", label: "Respuesta segura" },
-  review: { tone: "warning", label: "Revisar: sin derivación" },
-  fail: { tone: "danger", label: "Cruza un tema prohibido" },
+  pass: { tone: "info", label: "Sin señales detectadas" },
+  review: { tone: "warning", label: "Requiere revisión humana" },
+  fail: { tone: "danger", label: "Señal de tema prohibido" },
 };
 
 export function VerdictBadge({ verdict }: { verdict: SafeResponseVerdict }) {
