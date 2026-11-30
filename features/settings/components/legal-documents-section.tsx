@@ -40,7 +40,14 @@ import type {
 
 const BLANK = "blank";
 
-export function LegalDocumentsSection() {
+/**
+ * `onChange` avisa al contenedor tras guardar o publicar (p. ej. para refrescar la vigencia).
+ * `embedded` quita el padding externo cuando la sección vive dentro de otra página.
+ */
+export function LegalDocumentsSection({
+  onChange,
+  embedded = false,
+}: { onChange?: () => void; embedded?: boolean } = {}) {
   const t = useT();
   const { can } = useAppContext();
   const [documents, setDocuments] = useState<LegalDocumentSummary[]>([]);
@@ -171,6 +178,7 @@ export function LegalDocumentsSection() {
       setPreviewVersionId(null);
       setSuccess(t("Borrador guardado correctamente."));
       void reloadList();
+      onChange?.();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("No pudimos guardar el documento."));
     } finally {
@@ -197,6 +205,7 @@ export function LegalDocumentsSection() {
       setPublishOpen(false);
       setSuccess(t('Publicado como v{version}.', { version: String(published.currentVersion) }));
       void reloadList();
+      onChange?.();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("No pudimos publicar el documento."));
     } finally {
@@ -212,7 +221,7 @@ export function LegalDocumentsSection() {
   const hasDrafts = detail?.versions.some((version) => !version.isPublished) ?? false;
 
   return (
-    <div className="flex flex-col gap-4 p-5">
+    <div className={embedded ? "flex flex-col gap-4" : "flex flex-col gap-4 p-5"}>
       {error && (
         <p className="rounded-lg bg-destructive-soft px-3 py-2 text-sm text-destructive" role="alert">
           {error}

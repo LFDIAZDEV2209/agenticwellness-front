@@ -48,3 +48,7 @@ jobs:
 
       - name: Probar revisión profesional y permisos de firma
         run: yarn playwright test -c playwright.motor-review.config.ts
+
+      # KAN-152: política de IA, consultas, pruebas de respuestas y avisos legales (API simulada).
+      - name: Probar IA segura y avisos legales
+        run: yarn e2e:ai-governance

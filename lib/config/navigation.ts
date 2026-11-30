@@ -110,7 +110,10 @@ export function visibleNavItems(
 }
 
 /** Módulos visibles: con permiso de módulo y al menos un ítem visible. */
-export function visibleNavModules(can: (code: string) => boolean, medicationsAvailable = false): NavModule[] {
+export function visibleNavModules(
+  can: (code: string) => boolean,
+  medicationsAvailable = false,
+): NavModule[] {
   return navModules.filter(
     (module) =>
       !module.hidden &&
@@ -154,7 +157,14 @@ export const navModules: NavModule[] = [
     color: "#0F766E",
     capability: "medications",
     permission: "Medications.View",
-    items: [{ label: "Control de medicamentos", href: "/medications", icon: Pill, permission: "Medications.View" }],
+    items: [
+      {
+        label: "Control de medicamentos",
+        href: "/medications",
+        icon: Pill,
+        permission: "Medications.View",
+      },
+    ],
   },
   {
     label: "Gestión",
@@ -433,6 +443,13 @@ export const navModules: NavModule[] = [
         href: "/agents/monitoring",
         icon: BarChart3,
         color: "#2563EB",
+        permission: "Agents.View",
+      },
+      {
+        label: "IA segura",
+        href: "/agents/governance",
+        icon: ShieldCheck,
+        color: "#0F766E",
         permission: "Agents.View",
       },
       {
