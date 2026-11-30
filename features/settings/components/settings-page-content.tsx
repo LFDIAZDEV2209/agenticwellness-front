@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { ACCENT_COLORS } from "@/lib/config/accent-colors";
 import { useState } from "react";
 import { parameterHistoryPath, parameterHistoryRole } from "./motor-parameter-history-page";
+import { contentReviewerRole } from "../services/motor-content-review-service";
 import { LegalSettingsSection } from "./legal-acceptances-section";
 
 interface SettingsNavItem {
@@ -133,7 +134,7 @@ export function SettingsPageContent() {
         title={t("Configuración")}
         description={t("Personaliza tu experiencia en la plataforma")}
         icon={SettingsIcon}
-        actions={hasRole(parameterHistoryRole) ? <Link href={parameterHistoryPath}
+        actions={hasRole(parameterHistoryRole) || hasRole(contentReviewerRole) ? <Link href={parameterHistoryPath}
           className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/40 px-3 text-sm font-medium text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">
           <History className="size-4" aria-hidden />
           {t("Historial de parámetros del Motor 365")}

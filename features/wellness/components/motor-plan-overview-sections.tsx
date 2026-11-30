@@ -16,6 +16,8 @@ export function MotorPlanOverviewSections({ plan, overview, onOpenCalendar }: {
   const title = useId();
   const number = new Intl.NumberFormat(lang);
   const weight = new Intl.NumberFormat(lang, { style: "unit", unit: "kilogram" });
+  const exercisePending = plan.unavailableContent?.includes("exercise-catalog");
+  const menuPending = plan.unavailableContent?.includes("food-catalog");
 
   return (
     <div className="mt-4 space-y-4 border-t pt-3">
@@ -26,10 +28,10 @@ export function MotorPlanOverviewSections({ plan, overview, onOpenCalendar }: {
         )}
       </div>
       <div className="grid min-w-0 gap-3 lg:grid-cols-2">
-        <MotorTodayExercise exercise={plan.exercise} />
-        <MotorTodayMenu mealPlan={plan.mealPlan} />
+        <MotorTodayExercise exercise={plan.exercise} pending={exercisePending} />
+        <MotorTodayMenu mealPlan={plan.mealPlan} pending={menuPending} />
       </div>
-      <MotorWeek week={overview.week} today={plan.today} />
+      {!exercisePending && <MotorWeek week={overview.week} today={plan.today} />}
       <MotorFollowUp plan={plan} progress={overview.progress} onOpenCalendar={onOpenCalendar} />
       {((plan.why?.length ?? 0) > 0 || overview.recentEvents.length > 0) && (
         <section aria-labelledby={title} className="space-y-2 border-t pt-3">
@@ -53,14 +55,15 @@ export function MotorPlanOverviewSections({ plan, overview, onOpenCalendar }: {
   );
 }
 
-function MotorTodayExercise({ exercise }: { exercise: MotorPlanDay["exercise"] }) {
+function MotorTodayExercise({ exercise, pending }: { exercise: MotorPlanDay["exercise"]; pending?: boolean }) {
   const { t, lang } = useI18n();
   const title = useId();
   const number = new Intl.NumberFormat(lang);
   return (
     <section aria-labelledby={title} className="min-w-0 space-y-2 rounded-lg border p-3">
       <h3 id={title} className="font-semibold">{t("Ejercicio de hoy")}</h3>
-      {!exercise ? <p className="text-muted-foreground">{t("No hay ejercicio programado para hoy.")}</p> : (
+      {pending ? <p role="status">{t("Pendiente de revisión profesional")}</p>
+        : !exercise ? <p className="text-muted-foreground">{t("No hay ejercicio programado para hoy.")}</p> : (
         <>
           <p className="font-medium">{exercise.name[lang]}</p>
           <p className="flex flex-wrap gap-x-2 text-muted-foreground">
@@ -88,14 +91,15 @@ function MotorTodayExercise({ exercise }: { exercise: MotorPlanDay["exercise"] }
   );
 }
 
-function MotorTodayMenu({ mealPlan }: { mealPlan: MotorPlanDay["mealPlan"] }) {
+function MotorTodayMenu({ mealPlan, pending }: { mealPlan: MotorPlanDay["mealPlan"]; pending?: boolean }) {
   const { t, lang } = useI18n();
   const title = useId();
   const grams = new Intl.NumberFormat(lang, { style: "unit", unit: "gram", maximumFractionDigits: 1 });
   return (
     <section aria-labelledby={title} className="min-w-0 space-y-2 rounded-lg border p-3">
       <h3 id={title} className="font-semibold">{t("Menú de hoy")}</h3>
-      {!mealPlan?.meals.length ? <p className="text-muted-foreground">{t("No hay menú disponible.")}</p> : (
+      {pending ? <p role="status">{t("Pendiente de revisión profesional")}</p>
+        : !mealPlan?.meals.length ? <p className="text-muted-foreground">{t("No hay menú disponible.")}</p> : (
         <>
           <p className="text-muted-foreground">{t("Menú base del plan. No representa lo que consumió la persona.")}</p>
           <dl className="grid gap-2 sm:grid-cols-2">
