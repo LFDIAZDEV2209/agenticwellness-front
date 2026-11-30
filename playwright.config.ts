@@ -11,8 +11,8 @@ import { defineConfig } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./e2e",
-  // Visibilidad de citas y recorrido ERP/app tienen configuraciones dedicadas.
-  testIgnore: [/appointments-hidden\.spec\.ts/, /program-erp-app\.spec\.ts/, /nutrition-erp-app-real\.spec\.ts/, /medications-cross-app-real\.spec\.ts/],
+  // Flujos con configuración dedicada, incluida la revisión de contenido del Motor 365.
+  testIgnore: [/appointments-hidden\.spec\.ts/, /program-erp-app\.spec\.ts/, /nutrition-erp-app-real\.spec\.ts/, /medications-cross-app-real\.spec\.ts/, /motor-review\.spec\.ts/],
   outputDir: "test-results",
   // Seed único + estado compartido en el backend: una sola corrida a la vez.
   fullyParallel: false,

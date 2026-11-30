@@ -1,0 +1,138 @@
+import { expect, test, type Page } from "@playwright/test";
+import type { MotorDraft } from "../features/settings/services/motor-content-review-service";
+
+const actor = "qa-reviewer";
+const motorPath = "/api/v1/erp/motor365";
+const draftPath = motorPath + "/parameters/drafts";
+
+async function mockReview(page: Page, approval?: Partial<Record<MotorDraft["contentKind"], boolean>>) {
+  const rows: MotorDraft[] = ([
+    ["parameters", "Referencia nutricional de prueba", { floorF: 1400, step: 100 }],
+    ["food-catalog", "Alimentos de prueba", { foods: { oats: { es: "Avena integral", en: "Whole oats", kcal: 389, protein: 17, carbs: 66, fat: 7 } }, alternatives: {} }],
+    ["exercise-catalog", "Ejercicios de prueba", { exercises: { balance: { guide: {
+      es: { n: "Equilibrio con apoyo", s: ["Usa una silla firme."], b: "Respira con calma." },
+      en: { n: "Supported balance", s: ["Use a sturdy chair."] },
+    } } } }],
+    ["legal-notices", "Avisos de prueba", { notices: { diet: { es: "Aviso nutricional de prueba.", en: "Test nutrition notice." } } }],
+  ] as const).map(([contentKind, reason, parameters], index) => ({
+    id: "draft-" + index, contentKind, reason,
+    parameters: parameters as unknown as MotorDraft["parameters"],
+    hash: String(index + 1).repeat(64), baseVersion: 1, createdBy: "qa-publisher",
+    mayApprove: approval ? approval[contentKind] : true,
+    status: "pending", publishedVersion: null, approval: null, revocation: null,
+  }));
+  const writes: { path: string; body: unknown }[] = [];
+  await page.route("**/api/**", async route => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    const reply = (json: unknown, status = 200) => route.fulfill({ json, status });
+    if (path === "/api/auth/refresh") return reply({ accessToken: "synthetic-review-test", expiresIn: 3600 });
+    if (path === "/api/auth/me") return reply({
+      id: actor, email: "qa@example.invalid", firstName: "Andrea", lastName: "Morales", roles: ["content_reviewer"], permissions: [],
+    });
+    if (path === "/api/v1/me/context") return reply({ userId: actor, clinics: [], onboardingCompleted: true, employeeStatus: "Active" });
+    if (path === draftPath) return reply(rows);
+    if (path === motorPath + "/parameters/versions/1") return reply({ parameters: rows[0].parameters });
+    const bundle = rows.find(row => path === motorPath + "/content/" + row.contentKind + "/versions/1");
+    if (bundle) return reply({ content: bundle.parameters });
+    if (path === draftPath + "/draft-0/approve") {
+      const body = req.postDataJSON();
+      writes.push({ path, body });
+      const row = rows[0];
+      row.status = "approved";
+      row.approval = {
+        reviewerId: actor, licenseNumber: "TEST-149", approvedAt: "2026-11-30T16:00:00.000Z",
+        validUntil: body.validUntil, notes: body.notes,
+      };
+      return reply(row);
+    }
+    return reply({});
+  });
+  return writes;
+}
+
+test("revisa el contenido sin cambios, firma su huella y conserva el comprobante", async ({ page }) => {
+  const writes = await mockReview(page);
+  await page.goto("/settings");
+  await page.getByRole("link", { name: "Revisión de contenido", exact: true }).click();
+  await page.waitForURL("**/settings/motor365-parameters");
+  const queue = page.getByRole("region", { name: "Revisión profesional de parámetros" });
+  const inbox = queue.getByRole("heading", { name: "Bandeja de revisión" });
+  await expect(inbox).toBeVisible();
+  for (const [reason, content] of [
+    ["Alimentos de prueba", "Avena integral"],
+    ["Ejercicios de prueba", "Equilibrio con apoyo"],
+    ["Avisos de prueba", "Aviso nutricional de prueba."],
+    ["Referencia nutricional de prueba", "Piso energético femenino"],
+  ]) {
+    const pick = queue.getByRole("button", { name: new RegExp(reason) });
+    await pick.focus();
+    await page.keyboard.press("Enter");
+    const preview = queue.getByRole("region", { name: "Contenido del borrador" });
+    await expect(preview.getByText(content, { exact: true }).filter({ visible: true })).toBeVisible();
+    if (reason === "Alimentos de prueba") {
+      const search = preview.getByRole("searchbox");
+      await search.fill("unknown food");
+      await expect(preview.getByText("No hay resultados.")).toBeVisible();
+      await search.fill("whole oats");
+      await expect(preview.getByText("Avena integral", { exact: true })).toBeVisible();
+    }
+    if (reason === "Ejercicios de prueba") {
+      await preview.locator("summary").filter({ hasText: content }).click();
+      await expect(preview.getByText("Usa una silla firme.")).toBeVisible();
+    }
+    await expect(pick).toHaveAttribute("aria-pressed", "true");
+  }
+  const detail = queue.getByRole("article");
+  expect((await detail.boundingBox())!.x).toBeGreaterThan((await inbox.boundingBox())!.x + 160);
+  await expect(queue.getByText("Estas versiones tienen los mismos parámetros.")).toBeVisible();
+  await expect(queue.getByRole("button", { name: "Publicar revisión" })).toHaveCount(0);
+  await queue.getByLabel("Válido hasta", { exact: true }).fill("2030-06-01T12:00");
+  await queue.getByLabel("Notas de revisión", { exact: true }).fill("Contenido verificado.");
+  if (process.env.MOTOR_REVIEW_CAPTURE)
+    await page.screenshot({ path: test.info().outputPath("review-desktop.png"), animations: "disabled" });
+  await queue.getByRole("button", { name: "Aprobar revisión" }).click();
+  await expect(queue.getByRole("heading", { name: "Aprobación registrada" })).toBeVisible();
+  await expect(queue.getByRole("region", { name: "Aprobación registrada" })).toBeFocused();
+  await expect(queue.getByText("TEST-149", { exact: true })).toBeVisible();
+  await expect(queue.getByText("Contenido verificado.", { exact: true })).toBeVisible();
+  if (process.env.MOTOR_REVIEW_CAPTURE)
+    await page.screenshot({ path: test.info().outputPath("review-receipt.png"), animations: "disabled" });
+  expect(writes).toEqual([{ path: draftPath + "/draft-0/approve", body: {
+    hash: "1".repeat(64), validUntil: "2030-06-01T17:00:00.000Z", notes: "Contenido verificado.",
+  } }]);
+});
+
+test("muestra los avisos en ambos idiomas sin desbordar en móvil", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const writes = await mockReview(page);
+  await page.goto("/settings/motor365-parameters");
+  const queue = page.getByRole("region", { name: "Revisión profesional de parámetros" });
+  await queue.getByRole("button", { name: /Avisos de prueba/ }).click();
+  await expect(queue.getByText("Aviso nutricional de prueba.", { exact: true })).toBeVisible();
+  await expect(queue.getByText("Test nutrition notice.", { exact: true })).toBeVisible();
+  if (process.env.MOTOR_REVIEW_CAPTURE)
+    await page.screenshot({ path: test.info().outputPath("review-mobile.png"), animations: "disabled" });
+  await queue.locator("summary").filter({ hasText: "Ver datos de auditoría" }).click();
+  await expect(queue.getByText("4".repeat(64), { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await queue.getByRole("button", { name: "Volver a la bandeja" }).click();
+  await expect(queue.getByRole("button", { name: /Avisos de prueba/ })).toBeFocused();
+  expect(writes).toEqual([]);
+});
+
+test("solo presenta la firma en las áreas autorizadas por el servidor", async ({ page }) => {
+  const writes = await mockReview(page, { parameters: true, "food-catalog": true, "legal-notices": false });
+  await page.goto("/settings/motor365-parameters");
+  const queue = page.getByRole("region", { name: "Revisión profesional de parámetros" });
+  await queue.getByRole("button", { name: /Avisos de prueba/ }).click();
+  await expect(queue.getByText("Aviso nutricional de prueba.", { exact: true })).toBeVisible();
+  await expect(queue.getByText("No tienes autorización vigente para firmar este borrador.")).toBeVisible();
+  await expect(queue.getByRole("button", { name: "Aprobar revisión" })).toHaveCount(0);
+  await expect(queue.getByRole("button", { name: "Publicar revisión" })).toHaveCount(0);
+  await queue.getByRole("button", { name: /Ejercicios de prueba/ }).click();
+  await expect(queue.getByRole("button", { name: "Aprobar revisión" })).toHaveCount(0);
+  await queue.getByRole("button", { name: /Alimentos de prueba/ }).click();
+  await expect(queue.getByRole("button", { name: "Aprobar revisión" })).toBeEnabled();
+  expect(writes).toEqual([]);
+});

@@ -12,6 +12,7 @@ import {
   Sparkles,
   Check,
   History,
+  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
@@ -105,6 +106,7 @@ export function SettingsPageContent() {
   const { lang, setLang } = useI18n();
   const { can } = useAppContext();
   const { hasRole } = useAuth();
+  const reviewer = hasRole(contentReviewerRole);
   const t = useT();
   const [activeSection, setActiveSection] = useState("Apariencia");
   const [density, setDensity] = useState("comodo");
@@ -134,10 +136,10 @@ export function SettingsPageContent() {
         title={t("Configuración")}
         description={t("Personaliza tu experiencia en la plataforma")}
         icon={SettingsIcon}
-        actions={hasRole(parameterHistoryRole) || hasRole(contentReviewerRole) ? <Link href={parameterHistoryPath}
+        actions={hasRole(parameterHistoryRole) || reviewer ? <Link href={parameterHistoryPath}
           className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/40 px-3 text-sm font-medium text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">
-          <History className="size-4" aria-hidden />
-          {t("Historial de parámetros del Motor 365")}
+          {reviewer ? <ShieldCheck className="size-4" aria-hidden /> : <History className="size-4" aria-hidden />}
+          {reviewer ? t("Revisión de contenido") : t("Historial de parámetros del Motor 365")}
         </Link> : undefined}
       />
 

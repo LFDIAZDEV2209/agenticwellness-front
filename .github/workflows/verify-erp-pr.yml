@@ -45,3 +45,6 @@ jobs:
 
       - name: Probar bitácora del Motor 365 en Perfil 360
         run: yarn e2e e2e/motor-timeline.spec.ts --project=chromium-desktop --reporter=line
+
+      - name: Probar revisión profesional y permisos de firma
+        run: yarn playwright test -c playwright.motor-review.config.ts
