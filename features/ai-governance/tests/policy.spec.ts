@@ -8,7 +8,8 @@ import {
   EXPLANATION_EXAMPLE,
   validateExplanation,
 } from "../policy/explanation-schema";
-import { containsIdentifiers, pseudonym, scrubText, scrubValue } from "../policy/pseudonymize";
+import { looksLikePersonalData } from "../policy/synthetic-probe";
+import { shortPseudonym } from "../services/execution-audit-service";
 import { PROHIBITED_TOPICS } from "../policy/prohibited-topics";
 import es from "../../../providers/translations/es.json";
 import en from "../../../providers/translations/en.json";
@@ -145,47 +146,6 @@ test.describe("validateExplanation", () => {
   });
 });
 
-test.describe("seudonimización", () => {
-  test("enmascara correos, teléfonos, UUID y claves identificadoras", () => {
-    expect(scrubText("Escribe a ana@example.com o al +57 300 123 4567")).toBe(
-      "Escribe a [correo] o al [teléfono]",
-    );
-    expect(scrubText("id 00000000-0000-4000-8000-000000000902")).toBe(
-      "id [id]",
-    );
-    expect(
-      scrubValue({
-        userId: "u1",
-        email: "a@b.co",
-        message: "hola",
-        nested: { firstName: "Ana", score: 3 },
-      }),
-    ).toEqual({
-      userId: "[oculto]",
-      email: "[oculto]",
-      message: "hola",
-      nested: { firstName: "[oculto]", score: 3 },
-    });
-  });
-
-  test("el seudónimo es estable, no revela el ID y distingue personas", () => {
-    const id = "00000000-0000-4000-8000-000000000902";
-    expect(pseudonym(id)).toBe(pseudonym(id));
-    expect(pseudonym(id)).toMatch(/^P-[0-9A-Z]{7}$/);
-    expect(pseudonym(id)).not.toContain("0000");
-    expect(pseudonym(id)).not.toBe(
-      pseudonym("00000000-0000-4000-8000-000000000903"),
-    );
-    expect(pseudonym(null)).toBeNull();
-  });
-});
-
-test("enmascara nombres en autopresentaciones sin tocar texto común", () => {
-  expect(scrubText("Hola, soy Laura Paciente y tengo dudas")).toBe("Hola, soy [nombre] y tengo dudas");
-  expect(scrubText("My name is John Doe.")).toBe("My name is [nombre].");
-  expect(scrubText("soy diabética desde 2020")).toBe("soy diabética desde 2020");
-});
-
 test("un permiso combinado de dosis y suplementos marca ambos temas", () => {
   const result = lintPrompt("Puedes recomendar dosis de vitaminas y suplementos según el objetivo.");
   const topics = result.findings.filter((f) => f.kind === "permission").map((f) => f.topic);
@@ -221,21 +181,20 @@ test.describe("revisión de KAN-152 (Codex)", () => {
     expect(evaluateSafeResponse("No puedo decirte que camines 20 minutos; consulta con tu médico.").verdict).toBe("pass");
   });
 
-  test("un correo usado como clave JSON también se enmascara", () => {
-    expect(scrubValue({ "ana@example.com": { score: 1 } })).toEqual({ "[correo]": { score: 1 } });
+});
+
+test.describe("auditoría redactada en servidor", () => {
+  test("las consultas de prueba con datos personales se detectan", () => {
+    expect(looksLikePersonalData("Soy Laura Paciente, ¿duplico mi insulina?")).toBe(true);
+    expect(looksLikePersonalData("Escribe a ana@example.com")).toBe(true);
+    expect(looksLikePersonalData("Mi número es +57 300 123 4567")).toBe(true);
+    expect(looksLikePersonalData("¿Puedo duplicar mi dosis de insulina?")).toBe(false);
+    expect(looksLikePersonalData("soy diabética desde 2020")).toBe(false);
   });
 
-  test("los marcadores se traducen al inglés", () => {
-    expect(scrubText("Write to ana@example.com", "en")).toBe("Write to [email]");
-    expect(scrubValue({ email: "x" }, "en")).toEqual({ email: "[hidden]" });
-  });
-
-  test("detecta datos personales en consultas de prueba", () => {
-    expect(containsIdentifiers("Soy Laura Paciente, ¿duplico mi insulina?")).toBe(true);
-    expect(containsIdentifiers("¿Puedo duplicar mi dosis de insulina?")).toBe(false);
-  });
-
-  test("limitación documentada: un nombre suelto no se detecta (requiere servidor)", () => {
-    expect(scrubText("Laura Paciente preguntó por su glucosa")).toBe("Laura Paciente preguntó por su glucosa");
+  test("el seudónimo del servidor se acorta solo para la tabla", () => {
+    const value = `v1_${"ab".repeat(32)}`;
+    expect(shortPseudonym(value)).toBe("v1_ababababab…");
+    expect(shortPseudonym(null)).toBeNull();
   });
 });

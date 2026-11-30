@@ -25,6 +25,7 @@ import {
   loadLegalValidity,
   loadPublishedPrompts,
 } from "../services/governance-service";
+import { AUDIT_PERMISSION } from "../services/execution-audit-service";
 import { AuditTab } from "./audit-tab";
 import { ExecutionDetailSheet } from "./execution-detail-sheet";
 import { LegalTab } from "./legal-tab";
@@ -48,6 +49,7 @@ export function AiGovernancePage() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const canLegal = can("LegalDocuments.View");
+  const canAudit = can(AUDIT_PERMISSION);
   const requested = searchParams.get("tab");
   // Un enlace directo a una pestaña sin permiso cae en la primera permitida.
   const tab: TabId =
@@ -86,9 +88,10 @@ export function AiGovernancePage() {
     [agents.data],
   );
   const agentName = useCallback(
-    (agentTypeId: string) =>
-      agentList.find((agent) => agent.id === agentTypeId)?.name ??
-      t("Agente sin nombre"),
+    (agentTypeId: string | null) =>
+      agentTypeId === "base"
+        ? t("Agente base")
+        : (agentList.find((agent) => agent.id === agentTypeId)?.name ?? t("Agente sin nombre")),
     [agentList, t],
   );
   const publishedAgents = useMemo(
@@ -156,7 +159,7 @@ export function AiGovernancePage() {
           : String(blocked + review + unread),
     },
     { id: "topics", label: t("Temas prohibidos"), icon: Ban },
-    { id: "audit", label: t("Consultas de IA"), icon: ScrollText },
+    { id: "audit", label: t("Auditoría"), icon: ScrollText },
     { id: "tests", label: t("Pruebas de respuestas"), icon: FlaskConical },
     {
       id: "legal",
@@ -183,7 +186,7 @@ export function AiGovernancePage() {
         </AlertTitle>
         <AlertDescription>
           {t(
-            "Las comprobaciones de esta pantalla son heurísticas de apoyo. Todavía no impiden activar un prompt, no bloquean respuestas en ejecución y las consultas no llegan anonimizadas. Eso depende de cambios pendientes en el servidor.",
+            "La revisión de prompts y las pruebas son heurísticas de apoyo: todavía no impiden activar un prompt ni bloquean respuestas en ejecución. La auditoría sí llega redactada desde el servidor.",
           )}
         </AlertDescription>
       </Alert>
@@ -260,6 +263,7 @@ export function AiGovernancePage() {
         </TabsContent>
         <TabsContent value="audit">
           <AuditTab
+            canAudit={canAudit}
             agents={agentList}
             agentName={agentName}
             onOpenExecution={setExecutionId}
@@ -268,6 +272,7 @@ export function AiGovernancePage() {
         <TabsContent value="tests">
           <SafetyTestsTab
             agents={publishedAgents}
+            canAudit={canAudit}
             onOpenExecution={setExecutionId}
           />
         </TabsContent>

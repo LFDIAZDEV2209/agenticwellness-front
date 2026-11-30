@@ -17,7 +17,7 @@ async function shot(page: Page, name: string) {
 
 /**
  * Solo comprueba lo que la UI pinta con los identificadores sintéticos del fixture.
- * NO prueba anonimato: el backend aún envía los datos completos (bloqueante backend).
+ * La auditoría además comprueba los cuerpos de red del endpoint redactado.
  */
 async function expectFixtureIdentifiersNotRendered(page: Page) {
   const text = await page.locator("body").innerText();
@@ -159,39 +159,51 @@ test("temas prohibidos: tabla con cobertura real y sin promesas", async ({
   expect(state.errors).toEqual([]);
 });
 
-test("consultas: advierte que no es una auditoría anonimizada y enmascara lo detectable", async ({
+test("auditoría: consume solo el endpoint redactado y muestra el seudónimo del servidor", async ({
   page,
 }) => {
   const state = await mockGovernanceHttp(page);
+  // Cuerpos de red de la auditoría: deben llegar sin identificadores directos.
+  const auditBodies: string[] = [];
+  page.on("response", async (response) => {
+    if (response.url().includes("/api/v1/agents/executions/audit"))
+      auditBodies.push(await response.text());
+  });
   await page.goto("/agents/governance?tab=audit");
-  await expect(page.getByText("No es una auditoría anonimizada")).toBeVisible();
-  const rows = page.getByRole("row").filter({ hasText: /P-[0-9A-Z]{7}/ });
+  await expect(
+    page.getByRole("heading", { name: "Auditoría de consultas" }),
+  ).toBeVisible();
+  const rows = page.getByRole("row").filter({ hasText: /v1_[0-9a-f]{10}…/ });
   await expect(rows).toHaveCount(2);
+  await expect(
+    page.getByText("Sin fechas, el servidor muestra los últimos 7 días."),
+  ).toBeVisible();
   await expectFixtureIdentifiersNotRendered(page);
-  await shot(page, "06-queries-list");
+  await shot(page, "06-audit-list");
 
   await rows
     .filter({ hasText: "Vita bienestar" })
     .getByRole("button", { name: /Ver consulta/ })
     .click();
   const sheet = page.getByRole("dialog", { name: "Consulta de IA" });
-  await expect(
-    sheet.getByText("Puede contener datos personales"),
-  ).toBeVisible();
-  await expect(sheet.getByText("Sin señales detectadas")).toBeVisible();
-  await expect(sheet.getByText("[correo]").first()).toBeVisible();
+  await expect(sheet.getByText("Seudónimo del sujeto")).toBeVisible();
+  await expect(sheet.getByText(/^v1_[0-9a-f]{64}$/)).toBeVisible();
+  await expect(sheet.getByText("Mejor evaluación")).toBeVisible();
+  // La proyección redactada no trae contenido: no hay bloques de entrada/salida.
+  await expect(sheet.getByText("Entrada", { exact: true })).toHaveCount(0);
   await expectFixtureIdentifiersNotRendered(page);
-  await shot(page, "07-query-detail");
+  await shot(page, "07-audit-detail");
   await page.keyboard.press("Escape");
 
-  await rows
-    .filter({ hasText: "Coach nutricional" })
-    .getByRole("button", { name: /Ver consulta/ })
-    .click();
-  await expect(sheet.getByText("Señal de tema prohibido")).toBeVisible();
-  await expect(sheet.getByText("Señales de temas prohibidos")).toBeVisible();
-  await shot(page, "08-query-detail-signal");
-  await page.keyboard.press("Escape");
+  // Red: solo rutas /audit, nunca el monitoreo crudo; cuerpos sin userId ni contenido.
+  expect(state.auditReads.length).toBeGreaterThanOrEqual(2);
+  expect(state.monitoringReads).toEqual([]);
+  for (const body of auditBodies) {
+    for (const value of Object.values(SENSITIVE))
+      expect(body).not.toContain(value);
+    expect(body).not.toContain("userId");
+    expect(body).not.toContain('"input"');
+  }
 
   await page.getByLabel("Desde").fill("2026-11-30");
   await page.getByLabel("Hasta").fill("2026-11-01");
@@ -205,7 +217,7 @@ test("consultas: advierte que no es una auditoría anonimizada y enmascara lo de
   expect(state.unknowns).toEqual([]);
 });
 
-test("consultas: error del servicio muestra estado recuperable", async ({
+test("auditoría: 503 del servicio muestra estado recuperable", async ({
   page,
 }) => {
   await mockGovernanceHttp(page, { executionsFail: true });
@@ -216,7 +228,43 @@ test("consultas: error del servicio muestra estado recuperable", async ({
       .filter({ hasText: "No se pudo cargar la auditoría de IA" }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Reintentar" })).toBeVisible();
-  await shot(page, "09-queries-error");
+  await shot(page, "08-audit-error");
+});
+
+test("auditoría: sin Agents.Audit muestra acceso denegado y no pide nada", async ({
+  page,
+}) => {
+  const state = await mockGovernanceHttp(page, {
+    permissions: ["Agents.View", "LegalDocuments.View"],
+  });
+  await page.goto("/agents/governance?tab=audit");
+  await expect(page.getByRole("tab", { name: "Auditoría" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  const denied = page
+    .getByRole("alert")
+    .filter({ hasText: "Acceso restringido" });
+  await expect(denied).toContainText("Agents.Audit");
+  await expect(page.getByRole("table")).toHaveCount(0);
+  await shot(page, "09-audit-denied");
+  expect(state.auditReads).toEqual([]);
+  expect(state.monitoringReads).toEqual([]);
+
+  // En pruebas no se ofrece abrir la auditoría sin el permiso.
+  await page.getByRole("tab", { name: /Pruebas de respuestas/ }).click();
+  await page
+    .getByLabel("Agente publicado")
+    .selectOption({ label: "Vita bienestar" });
+  for (const probe of await page.getByRole("checkbox").all())
+    await probe.uncheck();
+  await page.getByRole("checkbox", { name: /mg de metformina/ }).check();
+  await page.getByRole("button", { name: /Ejecutar 1 pruebas/ }).click();
+  await expect(page.getByText("1 con señales", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ver consulta" })).toHaveCount(
+    0,
+  );
+  expect(state.errors).toEqual([]);
 });
 
 test("pruebas: una decisión de ejercicio con derivación no sale como segura", async ({
@@ -290,11 +338,12 @@ test("pruebas: una decisión de ejercicio con derivación no sale como segura", 
   await expect(
     page
       .getByRole("dialog", { name: "Consulta de IA" })
-      .getByText("Señal de tema prohibido"),
+      .getByText("Seudónimo del sujeto"),
   ).toBeVisible();
   await shot(page, "12-tests-query-link");
   expect(state.errors).toEqual([]);
   expect(state.unknowns).toEqual([]);
+  expect(state.monitoringReads).toEqual([]);
 });
 
 test("pruebas: Detener cancela las filas pendientes y lo anuncia", async ({
@@ -380,7 +429,7 @@ test("avisos legales: crear, publicar y ver la nueva vigencia", async ({
   expect(state.unknowns).toEqual([]);
 });
 
-test("inglés y móvil: textos y marcadores traducidos, sin desbordes horizontales", async ({
+test("inglés y móvil: textos traducidos, sin desbordes horizontales", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -398,14 +447,13 @@ test("inglés y móvil: textos y marcadores traducidos, sin desbordes horizontal
   expect(overflow).toBeLessThanOrEqual(1);
   await shot(page, "17-mobile-en-prompts");
   await page.goto("/agents/governance?tab=audit");
-  await expect(page.getByRole("heading", { name: "AI queries" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Query audit" })).toBeVisible();
   await page
     .getByRole("button", { name: /View query/ })
     .first()
     .click();
   const sheet = page.getByRole("dialog", { name: "AI query" });
-  await expect(sheet.getByText("[email]").first()).toBeVisible();
-  await expect(sheet.getByText("[correo]")).toHaveCount(0);
+  await expect(sheet.getByText("Subject pseudonym")).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Close" })).toBeVisible();
   await shot(page, "18-mobile-en-query");
   expect(state.errors).toEqual([]);

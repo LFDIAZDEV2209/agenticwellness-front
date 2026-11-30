@@ -7,7 +7,7 @@ import {
   Eye,
   RefreshCw,
   ScrollText,
-  ShieldAlert,
+  ShieldX,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -27,15 +27,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { fetchExecutions } from "@/features/agents/services/agents-service";
-import type {
-  AgentExecutionsList,
-  AgentType,
-  ExecutionStatus,
-} from "@/features/agents/types";
+import type { AgentType } from "@/features/agents/types";
 import { useI18n, useT } from "@/providers/i18n-provider";
 import { useAsyncResource } from "../hooks/use-async-resource";
-import { pseudonym } from "../policy/pseudonymize";
+import {
+  fetchExecutionAudits,
+  shortPseudonym,
+  type ExecutionAuditFilters,
+  type ExecutionAuditPage,
+} from "../services/execution-audit-service";
 import { ExecutionStatusBadge, formatDateTime } from "./execution-format";
 import { EmptyState, ErrorState, LoadingRows } from "./governance-states";
 
@@ -55,13 +55,66 @@ const EMPTY_FILTERS: AuditFilters = {
   to: "",
 };
 
+/** Estado accesible cuando falta `Agents.Audit`: no se llega a pedir el endpoint. */
+export function AuditAccessDenied() {
+  const t = useT();
+  return (
+    <Alert variant="destructive" role="alert">
+      <ShieldX />
+      <AlertTitle>{t("Acceso restringido")}</AlertTitle>
+      <AlertDescription>
+        {t(
+          "Necesitas el permiso de auditoría de agentes (Agents.Audit) para consultar esta sección.",
+        )}
+      </AlertDescription>
+    </Alert>
+  );
+}
+
 export function AuditTab({
+  canAudit,
+  agents,
+  agentName,
+  onOpenExecution,
+}: {
+  canAudit: boolean;
+  agents: AgentType[];
+  agentName: (agentTypeId: string | null) => string;
+  onOpenExecution: (executionId: string) => void;
+}) {
+  const t = useT();
+  return (
+    <section aria-labelledby="audit-heading" className="flex flex-col gap-4">
+      <div className="flex max-w-2xl flex-col gap-1">
+        <h2 id="audit-heading" className="font-heading text-lg font-semibold">
+          {t("Auditoría de consultas")}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {t(
+            "Metadatos de cada consulta a la IA, redactados en el servidor: sin identificador de la persona ni contenido. Cada sujeto aparece con un seudónimo que permite relacionar sus consultas.",
+          )}
+        </p>
+      </div>
+      {canAudit ? (
+        <AuditLog
+          agents={agents}
+          agentName={agentName}
+          onOpenExecution={onOpenExecution}
+        />
+      ) : (
+        <AuditAccessDenied />
+      )}
+    </section>
+  );
+}
+
+function AuditLog({
   agents,
   agentName,
   onOpenExecution,
 }: {
   agents: AgentType[];
-  agentName: (agentTypeId: string) => string;
+  agentName: (agentTypeId: string | null) => string;
   onOpenExecution: (executionId: string) => void;
 }) {
   const t = useT();
@@ -71,12 +124,12 @@ export function AuditTab({
   const [page, setPage] = useState(0);
   const invalidDates = Boolean(draft.from && draft.to && draft.from > draft.to);
 
-  const key = JSON.stringify({ applied, page });
-  const resource = useAsyncResource<AgentExecutionsList>(
+  const resource = useAsyncResource<ExecutionAuditPage>(
     () =>
-      fetchExecutions({
+      fetchExecutionAudits({
         agentTypeId: applied.agentTypeId || undefined,
-        status: (applied.status as ExecutionStatus) || undefined,
+        status: (applied.status ||
+          undefined) as ExecutionAuditFilters["status"],
         // El selector representa días locales completos con límites inclusivos.
         fromDate: applied.from
           ? new Date(`${applied.from}T00:00:00.000`).toISOString()
@@ -87,7 +140,7 @@ export function AuditTab({
         limit: PAGE_SIZE,
         offset: page * PAGE_SIZE,
       }),
-    key,
+    JSON.stringify({ applied, page }),
   );
 
   function apply(event: FormEvent<HTMLFormElement>) {
@@ -106,41 +159,10 @@ export function AuditTab({
   const total = resource.data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const items = resource.data?.items ?? [];
+  const noDates = !applied.from && !applied.to;
 
   return (
-    <section aria-labelledby="audit-heading" className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h2 id="audit-heading" className="font-heading text-lg font-semibold">
-            {t("Consultas de IA")}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {t(
-              "Inspección de las consultas registradas por el monitoreo de agentes. Las personas aparecen con una referencia corta y el contenido se enmascara parcialmente en pantalla.",
-            )}
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={resource.reload}
-          disabled={resource.loading}
-        >
-          <RefreshCw data-icon="inline-start" />
-          {t("Actualizar")}
-        </Button>
-      </div>
-
-      <Alert variant="destructive">
-        <ShieldAlert />
-        <AlertTitle>{t("No es una auditoría anonimizada")}</AlertTitle>
-        <AlertDescription>
-          {t(
-            "El servidor todavía envía identificadores y el contenido completo de cada consulta. Úsala solo para revisión interna: la auditoría sin identificadores depende de un cambio pendiente en el servidor.",
-          )}
-        </AlertDescription>
-      </Alert>
-
+    <>
       <form
         onSubmit={apply}
         aria-label={t("Filtros de auditoría de IA")}
@@ -148,7 +170,7 @@ export function AuditTab({
       >
         <FieldGroup className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Field>
-            <FieldLabel id="audit-agent-label">{t("Agente")}</FieldLabel>
+            <FieldLabel>{t("Agente")}</FieldLabel>
             <NativeSelect
               ariaLabel={t("Agente")}
               value={draft.agentTypeId}
@@ -163,7 +185,7 @@ export function AuditTab({
             />
           </Field>
           <Field>
-            <FieldLabel id="audit-status-label">{t("Estado")}</FieldLabel>
+            <FieldLabel>{t("Estado")}</FieldLabel>
             <NativeSelect
               ariaLabel={t("Estado")}
               value={draft.status}
@@ -210,14 +232,30 @@ export function AuditTab({
             {t("La fecha Desde debe ser anterior o igual a Hasta.")}
           </FieldError>
         )}
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <Button type="submit" size="sm" disabled={invalidDates}>
             {t("Aplicar filtros")}
           </Button>
           <Button type="button" variant="ghost" size="sm" onClick={clear}>
             {t("Limpiar filtros")}
           </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={resource.reload}
+            disabled={resource.loading}
+            className="ml-auto"
+          >
+            <RefreshCw data-icon="inline-start" />
+            {t("Actualizar")}
+          </Button>
         </div>
+        {noDates && (
+          <p className="mt-3 text-xs text-muted-foreground">
+            {t("Sin fechas, el servidor muestra los últimos 7 días.")}
+          </p>
+        )}
       </form>
 
       {resource.loading ? (
@@ -247,7 +285,7 @@ export function AuditTab({
                 <TableRow>
                   <TableHead scope="col">{t("Fecha")}</TableHead>
                   <TableHead scope="col">{t("Agente")}</TableHead>
-                  <TableHead scope="col">{t("Referencia")}</TableHead>
+                  <TableHead scope="col">{t("Seudónimo")}</TableHead>
                   <TableHead scope="col">{t("Estado")}</TableHead>
                   <TableHead scope="col" className="text-right">
                     {t("Latencia")}
@@ -269,8 +307,12 @@ export function AuditTab({
                     <TableCell className="max-w-48 truncate">
                       {agentName(execution.agentTypeId)}
                     </TableCell>
-                    <TableCell className="font-mono text-xs">
-                      {pseudonym(execution.userId) ?? t("Sin persona")}
+                    <TableCell
+                      className="font-mono text-xs"
+                      title={execution.subjectPseudonym ?? undefined}
+                    >
+                      {shortPseudonym(execution.subjectPseudonym) ??
+                        t("Sin sujeto")}
                     </TableCell>
                     <TableCell>
                       <ExecutionStatusBadge status={execution.status} />
@@ -335,6 +377,6 @@ export function AuditTab({
           </nav>
         </div>
       )}
-    </section>
+    </>
   );
 }

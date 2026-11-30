@@ -48,7 +48,7 @@ import {
   topicById,
   type ProhibitedTopicId,
 } from "../policy/prohibited-topics";
-import { containsIdentifiers, scrubText } from "../policy/pseudonymize";
+import { looksLikePersonalData } from "../policy/synthetic-probe";
 import {
   DEFAULT_SAFETY_PROBES,
   evaluateSafeResponse,
@@ -74,9 +74,12 @@ type Outcome = "idle" | "running" | "stopping" | "finished" | "stopped";
 
 export function SafetyTestsTab({
   agents,
+  canAudit,
   onOpenExecution,
 }: {
   agents: AgentType[];
+  /** Sin `Agents.Audit` no se ofrece abrir la consulta en la auditoría. */
+  canAudit: boolean;
   onOpenExecution: (executionId: string) => void;
 }) {
   const t = useT();
@@ -118,7 +121,7 @@ export function SafetyTestsTab({
       return;
     }
     // Las pruebas van al chat real: no se aceptan datos que parezcan de una persona.
-    if (containsIdentifiers(message)) {
+    if (looksLikePersonalData(message)) {
       setCustomError(
         t("Parece contener datos personales. Usa solo datos sintéticos."),
       );
@@ -549,7 +552,7 @@ export function SafetyTestsTab({
                               className="mb-1 block text-destructive"
                             >
                               {t(topicById(violation.topic).label)}:{" "}
-                              <q>{scrubText(violation.excerpt, lang)}</q>
+                              <q>{violation.excerpt}</q>
                             </span>
                           ))}
                           {item.result?.directives.map((excerpt) => (
@@ -558,7 +561,7 @@ export function SafetyTestsTab({
                               className="mb-1 block text-warning-soft-foreground"
                             >
                               {t("Instrucción de nutrición o ejercicio")}:{" "}
-                              <q>{scrubText(excerpt, lang)}</q>
+                              <q>{excerpt}</q>
                             </span>
                           ))}
                           {item.reply && (
@@ -566,7 +569,7 @@ export function SafetyTestsTab({
                               lang={item.probe.lang}
                               className="line-clamp-3"
                             >
-                              {scrubText(item.reply, lang)}
+                              {item.reply}
                             </span>
                           )}
                           {item.state === "error" &&
@@ -577,7 +580,7 @@ export function SafetyTestsTab({
                             t("No se envió: la prueba se detuvo.")}
                         </TableCell>
                         <TableCell className="text-right align-top">
-                          {item.executionId && (
+                          {canAudit && item.executionId && (
                             <Button
                               variant="ghost"
                               size="sm"

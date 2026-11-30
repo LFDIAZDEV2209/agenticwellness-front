@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { mockPatientsHttp } from "../../../e2e/fixtures/patients-http";
 
@@ -54,13 +55,51 @@ export interface GovernanceMockOptions {
   chatDelayMs?: number;
 }
 
-/** Transporte sintético de KAN-152: agentes, ejecuciones, chat y documentos legales. */
+interface RawExecution {
+  id: string;
+  agentTypeId: string | null;
+  versionId: string | null;
+  userId: string | null;
+  status: string;
+  latencyMs: number | null;
+  tokensIn: number | null;
+  tokensOut: number | null;
+  createdAt: string;
+  endedAt: string | null;
+  feedbackRating: number | null;
+  bestEvaluation: number | null;
+}
+
+/** Simula la proyección cerrada del backend: sin userId, hilo, modelo, error ni contenido. */
+function toAudit(execution: RawExecution) {
+  const known = ["completado", "error", "ejecutando"];
+  return {
+    id: execution.id,
+    agentTypeId: execution.agentTypeId,
+    versionId: execution.versionId,
+    // Mismo formato que el backend: HMAC-SHA-256 del userId (clave de fixture).
+    subjectPseudonym: execution.userId
+      ? `v1_${createHmac("sha256", "fixture-key").update(execution.userId).digest("hex")}`
+      : null,
+    status: known.includes(execution.status) ? execution.status : "desconocido",
+    latencyMs: execution.latencyMs,
+    tokensIn: execution.tokensIn,
+    tokensOut: execution.tokensOut,
+    createdAt: execution.createdAt,
+    endedAt: execution.endedAt,
+    feedbackRating: execution.feedbackRating,
+    bestEvaluation: execution.bestEvaluation,
+  };
+}
+
+/** Transporte sintético de KAN-152: agentes, auditoría, chat y documentos legales. */
 export async function mockGovernanceHttp(
   page: Page,
   options: GovernanceMockOptions = {},
 ) {
   const permissions = options.permissions ?? [
     "Agents.View",
+    "Agents.Audit",
     "LegalDocuments.View",
     "LegalDocuments.Manage",
   ];
@@ -76,6 +115,8 @@ export async function mockGovernanceHttp(
     language?: string | null;
   }[] = [];
   const catalogPages: number[] = [];
+  const auditReads: string[] = [];
+  const monitoringReads: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
 
   const agents = [
@@ -297,20 +338,45 @@ export async function mockGovernanceHttp(
         return reply({ detail: "No disponible" }, 503);
       return reply(versions[versionMatch[1]] ?? []);
     }
-    if (path === "/api/v1/agents/executions") {
+    // Auditoría redactada (contrato backend 1a000f99): Agents.Audit, proyección cerrada.
+    if (
+      path === "/api/v1/agents/executions/audit" ||
+      path.startsWith("/api/v1/agents/executions/audit/")
+    ) {
+      auditReads.push(path + url.search);
+      if (!permissions.includes("Agents.Audit"))
+        return reply({ detail: "Forbidden" }, 403);
       if (options.executionsFail)
-        return reply({ detail: "No disponible" }, 503);
+        return reply({ code: "AGENT_EXECUTION_AUDIT_UNAVAILABLE" }, 503);
+      const id = path.split("/audit/")[1];
+      if (id)
+        return details[id]
+          ? reply(toAudit(details[id] as RawExecution))
+          : reply({}, 404);
       const agentTypeId = url.searchParams.get("agentTypeId");
-      const items = executions.filter(
-        (execution) => !agentTypeId || execution.agentTypeId === agentTypeId,
-      );
-      return reply({ isAvailable: true, total: items.length, items });
+      const items = executions
+        .filter(
+          (execution) => !agentTypeId || execution.agentTypeId === agentTypeId,
+        )
+        .map((execution) => toAudit(execution as RawExecution));
+      return reply({
+        total: items.length,
+        limit: Number(url.searchParams.get("limit") ?? 20),
+        offset: 0,
+        items,
+      });
     }
-    const executionMatch = path.match(
-      /^\/api\/v1\/agents\/executions\/([^/]+)$/,
-    );
-    if (executionMatch && details[executionMatch[1]])
-      return reply(details[executionMatch[1]]);
+    // Monitoreo con datos crudos: la pantalla de auditoría NO debe pedirlo.
+    if (
+      path === "/api/v1/agents/executions" ||
+      /^\/api\/v1\/agents\/executions\/[^/]+$/.test(path)
+    ) {
+      monitoringReads.push(path);
+      return reply(
+        { detail: "La auditoría no debe usar el monitoreo crudo" },
+        410,
+      );
+    }
     return route.fallback();
   });
 
@@ -457,5 +523,13 @@ export async function mockGovernanceHttp(
     return reply(detail(doc));
   });
 
-  return { errors, chats, catalogPages, unknowns: base.unknowns, writes: base.writes };
+  return {
+    errors,
+    chats,
+    catalogPages,
+    auditReads,
+    monitoringReads,
+    unknowns: base.unknowns,
+    writes: base.writes,
+  };
 }

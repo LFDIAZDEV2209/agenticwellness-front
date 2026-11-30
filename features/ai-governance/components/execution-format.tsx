@@ -19,6 +19,7 @@ const statusMap: Record<string, { tone: Tone; label: string }> = {
   ejecutando: { tone: "info", label: "En curso" },
   rejected: { tone: "warning", label: "Rechazada por seguridad" },
   rechazado: { tone: "warning", label: "Rechazada por seguridad" },
+  desconocido: { tone: "neutral", label: "Desconocido" },
 };
 
 export function ExecutionStatusBadge({ status }: { status: string }) {
