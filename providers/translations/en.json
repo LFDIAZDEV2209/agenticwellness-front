@@ -6546,5 +6546,14 @@
   "Valores nutricionales por 100 g": "Nutrition values per 100 g",
   "No puedes firmar un borrador que creaste.": "You cannot sign a draft you created.",
   "No tienes autorización vigente para firmar este borrador.": "You are not currently authorized to sign this draft.",
-  "No se pudo firmar. Verifica tu autorización para el área y la fecha de vencimiento de tu licencia.": "Your signature could not be recorded. Check your authorization for this area and your license expiry date."
+  "No se pudo firmar. Verifica tu autorización para el área y la fecha de vencimiento de tu licencia.": "Your signature could not be recorded. Check your authorization for this area and your license expiry date.",
+  "Aprobación revocada": "Approval revoked",
+  "Aprobación no vigente": "Approval no longer valid",
+  "Pendiente de publicación": "Awaiting publication",
+  "Publicación registrada": "Publication recorded",
+  "Versión publicada {version}": "Published version {version}",
+  "Un administrador autorizado debe publicar esta revisión antes de que el contenido cambie en Antares.": "An authorized administrator must publish this review before the content changes in Antares.",
+  "Este comprobante registra la publicación y no indica qué versión está mostrando Antares ahora.": "This receipt records publication. It does not indicate which version Antares is currently showing.",
+  "Esta aprobación ya no autoriza la publicación de este borrador.": "This approval no longer authorizes publication of this draft.",
+  "ID del borrador": "Draft ID"
 }
