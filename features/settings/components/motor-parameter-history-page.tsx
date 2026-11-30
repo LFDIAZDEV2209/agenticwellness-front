@@ -12,6 +12,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ApiError } from "@/lib/api/http";
 import { useAuth } from "@/providers/auth-provider";
 import { useI18n, useT } from "@/providers/i18n-provider";
+import { MotorContentReviewPanel } from "./motor-content-review-panel";
+import { contentReviewerRole } from "../services/motor-content-review-service";
 import {
   compareMotorParameters, readParameterHistory, type MotorParameterDifference, type MotorParameterHistory,
   type MotorParameterValue, type MotorParameterRevision,
@@ -57,6 +59,9 @@ type HistoryResult = MotorParameterHistory | "forbidden" | "error";
 export function MotorParameterHistoryPage() {
   const { hasRole, loading, user } = useAuth();
   const t = useT();
+  const publish = hasRole(parameterHistoryRole);
+  const sign = hasRole(contentReviewerRole);
+  const [revision, setRevision] = useState(0);
   return (
     <div className="flex min-w-0 flex-col gap-5 p-4 sm:p-6">
       <Link href="/settings" className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg px-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">
@@ -65,9 +70,13 @@ export function MotorParameterHistoryPage() {
       <PageHeader title={t("Historial de parámetros del Motor 365")}
         description={t("Compara revisiones publicadas y consulta el motivo y el autor de cada cambio.")}
         icon={History} />
-      {loading ? <HistoryLoading /> : hasRole(parameterHistoryRole) ? (
-        <ParameterHistory key={user?.id} />
-      ) : <PermissionDenied />}
+      {loading ? <HistoryLoading /> : publish || sign ? <>
+        <MotorContentReviewPanel key={user?.id} userId={user?.id} publish={publish} sign={sign}
+          onChange={() => setRevision(value => value + 1)} renderDiff={(diff, version) => (
+            <ParameterDiff result={diff} previous={version} currentLabel={t("Borrador")} />
+          )} />
+        {publish && <ParameterHistory key={`${user?.id}:${revision}`} />}
+      </> : <PermissionDenied />}
     </div>
   );
 }
@@ -111,7 +120,7 @@ function ParameterHistory() {
     try {
       const value = await readParameterHistory(controller.signal, history.nextBefore);
       if (!controller.signal.aborted) {
-        setLatest({ versions: [...history.versions, ...value.versions], nextBefore: value.nextBefore });
+        setLatest({ ...value, versions: [...history.versions, ...value.versions] });
         setMore(undefined);
       }
     } catch (error) {
@@ -134,8 +143,10 @@ function ParameterHistory() {
     </div>
   );
 
-  const [current, ...older] = latest.versions;
-  const previous = selection ?? older[0]?.version;
+  const current = latest.currentVersion === undefined ? latest.versions[0] :
+    latest.versions.find(row => row.version === latest.currentVersion);
+  const other = current ? latest.versions.filter(row => row.version !== current.version) : [];
+  const previous = selection ?? other[0]?.version;
   const time = new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short" });
 
   return (
@@ -143,14 +154,14 @@ function ParameterHistory() {
       {current && <Card>
         <CardHeader><h2 className="text-base font-semibold">{t("Comparar con la versión vigente")}</h2></CardHeader>
         <CardContent className="min-w-0 space-y-4">
-          {older.length === 0 ? (
+          {other.length === 0 ? (
             <p className="text-muted-foreground">{t("Todavía no hay revisiones anteriores para comparar.")}</p>
           ) : <>
             <label className="flex max-w-md flex-col gap-1 font-medium">
               {t("Versión a comparar")}
               <select value={previous} onChange={event => setSelection(Number(event.target.value))}
                 className="min-h-11 rounded-lg border border-input bg-background px-3">
-                {older.map(revision => <option key={revision.version} value={revision.version}>
+                {other.map(revision => <option key={revision.version} value={revision.version}>
                   {t("Versión {version}", { version: String(revision.version) })}
                   {revision.defaults ? ` · ${t("Referencia del motor")}` : ""}
                 </option>)}
@@ -161,6 +172,7 @@ function ParameterHistory() {
           </>}
         </CardContent>
       </Card>}
+      {latest.currentVersion === null && <p role="status">{t("No hay una revisión vigente para nutrición.")}</p>}
       <Card>
         <CardHeader><h2 className="text-base font-semibold">{t("Versiones publicadas")}</h2></CardHeader>
         <CardContent className="min-w-0 space-y-2">
@@ -202,8 +214,7 @@ function VersionLine({ revision, current, formatDate }: {
 }
 
 function ParameterComparison({ previous, current }: { previous: number; current: number }) {
-  const { lang, t } = useI18n();
-  const title = useId();
+  const t = useT();
   const [result, setResult] = useState<MotorParameterDifference[] | "denied" | "error">();
   const [retry, setRetry] = useState(0);
 
@@ -227,6 +238,16 @@ function ParameterComparison({ previous, current }: { previous: number; current:
       {t("Reintentar")}
     </Button>
   </>;
+  return <ParameterDiff result={result} previous={previous} currentLabel={t("Versión {version}", { version: String(current) })} />;
+}
+
+function ParameterDiff({ result, previous, currentLabel }: {
+  result: MotorParameterDifference[];
+  previous: number;
+  currentLabel: string;
+}) {
+  const { lang, t } = useI18n();
+  const title = useId();
   if (result.length === 0) return <p role="status" className="text-muted-foreground">{t("Estas versiones tienen los mismos parámetros.")}</p>;
 
   const formatNumber = new Intl.NumberFormat(lang, { useGrouping: false, maximumSignificantDigits: 21 });
@@ -242,7 +263,7 @@ function ParameterComparison({ previous, current }: { previous: number; current:
         <TableHeader><TableRow>
           <TableHead>{t("Parámetro")}</TableHead>
           <TableHead>{t("Versión {version}", { version: String(previous) })}</TableHead>
-          <TableHead>{t("Versión {version}", { version: String(current) })}</TableHead>
+          <TableHead>{currentLabel}</TableHead>
         </TableRow></TableHeader>
         <TableBody>
           {result.map(change => <TableRow key={change.path}>

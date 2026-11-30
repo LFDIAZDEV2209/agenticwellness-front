@@ -42,6 +42,8 @@ export interface MotorPlanOverview {
 }
 
 export interface MotorPlanDay {
+  requiresLiveContentReview?: boolean;
+  unavailableContent?: ("food-catalog" | "exercise-catalog")[];
   nutrition?: MotorNutritionTargets;
   today: number;
   todayLocalDate: string;

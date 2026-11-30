@@ -18,11 +18,16 @@ export type MotorParameterValue = number | string | boolean | null | MotorParame
 export interface MotorParameterHistory {
   versions: MotorParameterRevision[];
   nextBefore: number | null;
+  currentVersion?: number | null;
 }
 
 interface MotorParameterVersion {
   revision: MotorParameterRevision;
   parameters: Record<string, MotorParameterValue>;
+}
+
+export function readParameterVersion(version: number, signal: AbortSignal) {
+  return apiFetch<MotorParameterVersion>(`${versionPath}/${version}`, { signal, cache: "no-store" });
 }
 
 export function readParameterHistory(signal: AbortSignal, before?: number) {
@@ -31,7 +36,7 @@ export function readParameterHistory(signal: AbortSignal, before?: number) {
 }
 
 export async function compareMotorParameters(previous: number, current: number, signal: AbortSignal) {
-  const load = (version: number) => apiFetch<MotorParameterVersion>(`${versionPath}/${version}`, { signal, cache: "no-store" });
+  const load = (version: number) => readParameterVersion(version, signal);
   const [before, after] = await Promise.all([load(previous), load(current)]);
   return parameterDiff(before.parameters, after.parameters);
 }
@@ -46,7 +51,7 @@ function isParameterObject(value: MotorParameterValue | undefined): value is Rec
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function parameterDiff(before: Record<string, MotorParameterValue>, after: Record<string, MotorParameterValue>, prefix = ""): MotorParameterDifference[] {
+export function parameterDiff(before: Record<string, MotorParameterValue>, after: Record<string, MotorParameterValue>, prefix = ""): MotorParameterDifference[] {
   const paths = [...new Set([...Object.keys(before), ...Object.keys(after)])].sort();
   return paths.flatMap(key => {
     const path = prefix ? `${prefix}.${key}` : key;
