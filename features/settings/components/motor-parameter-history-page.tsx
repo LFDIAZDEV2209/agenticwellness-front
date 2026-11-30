@@ -2,8 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, History } from "lucide-react";
-import { PageHeader } from "@/components/layout/page-header";
+import { ArrowLeft, History, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -12,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ApiError } from "@/lib/api/http";
 import { useAuth } from "@/providers/auth-provider";
 import { useI18n, useT } from "@/providers/i18n-provider";
+import { parameterLabel } from "./motor-parameter-labels";
 import { MotorContentReviewPanel } from "./motor-content-review-panel";
 import { contentReviewerRole } from "../services/motor-content-review-service";
 import {
@@ -22,38 +22,6 @@ import {
 export const parameterHistoryPath = "/settings/motor365-parameters";
 export const parameterHistoryRole = "clinical_admin";
 
-const parameterLabels: Record<string, string> = {
-  floorF: "Piso energético femenino",
-  floorM: "Piso energético masculino",
-  step: "Paso de ajuste",
-  adhMin: "Adherencia mínima",
-  weighMin: "Pesajes mínimos",
-  defCut: "Límite de semanas en definición",
-  carbMin: "Mínimo de carbohidratos",
-  proCap: "Tope de proteína",
-  "fat.rest": "Grasa en descanso",
-  "fat.train": "Grasa en entrenamiento",
-};
-
-const goalLabels: Record<string, string> = { bajar: "Pérdida de peso", masa: "Ganancia muscular", def: "Definición" };
-const configLabels: Record<string, string> = {
-  pct: "Porcentaje objetivo",
-  pro: "Proteína por kilogramo",
-  band: "Banda de ajuste",
-  breakEvery: "Intervalo entre descargas",
-};
-const paceLabels: Record<string, string> = { s: "Ritmo bajo", m: "Ritmo moderado", max: "Ritmo máximo" };
-
-function parameterLabel(path: string, t: ReturnType<typeof useT>) {
-  if (parameterLabels[path]) return t(parameterLabels[path]);
-  const [group, goal, pace] = path.split(".");
-  if (configLabels[group] && goalLabels[goal]) {
-    return [t(configLabels[group]), t(goalLabels[goal]), pace && paceLabels[pace] ? t(paceLabels[pace]) : null]
-      .filter(Boolean).join(" · ");
-  }
-  return path;
-}
-
 type HistoryResult = MotorParameterHistory | "forbidden" | "error";
 
 export function MotorParameterHistoryPage() {
@@ -63,13 +31,23 @@ export function MotorParameterHistoryPage() {
   const sign = hasRole(contentReviewerRole);
   const [revision, setRevision] = useState(0);
   return (
-    <div className="flex min-w-0 flex-col gap-5 p-4 sm:p-6">
-      <Link href="/settings" className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg px-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">
+    <div className="mx-auto flex w-full max-w-350 min-w-0 flex-col gap-5 px-4 py-5 sm:px-7 sm:py-7">
+      <Link href="/settings" className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
         <ArrowLeft aria-hidden className="size-4" /> {t("Configuración")}
       </Link>
-      <PageHeader title={t("Historial de parámetros del Motor 365")}
-        description={t("Compara revisiones publicadas y consulta el motivo y el autor de cada cambio.")}
-        icon={History} />
+      <header className="border-b pb-5 sm:pb-6">
+        <div className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+          {sign ? <ShieldCheck aria-hidden className="size-4" /> : <History aria-hidden className="size-4" />}
+          {t("Motor 365")}
+        </div>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
+          {sign ? t("Revisión de contenido") : t("Historial de parámetros del Motor 365")}
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          {sign ? t("Consulta el contenido de cada borrador antes de registrar tu aprobación.")
+            : t("Compara revisiones publicadas y consulta el motivo y el autor de cada cambio.")}
+        </p>
+      </header>
       {loading ? <HistoryLoading /> : publish || sign ? <>
         <MotorContentReviewPanel key={user?.id} userId={user?.id} publish={publish} sign={sign}
           onChange={() => setRevision(value => value + 1)} renderDiff={(diff, version) => (
@@ -268,8 +246,8 @@ function ParameterDiff({ result, previous, currentLabel }: {
         <TableBody>
           {result.map(change => <TableRow key={change.path}>
             <TableCell className="max-w-52 whitespace-normal font-medium">{parameterLabel(change.path, t)}</TableCell>
-            <TableCell className="whitespace-normal tabular-nums">{format(change.before)}</TableCell>
-            <TableCell className="whitespace-normal tabular-nums">{format(change.after)}</TableCell>
+            <TableCell className="max-w-56 whitespace-normal wrap-anywhere tabular-nums">{format(change.before)}</TableCell>
+            <TableCell className="max-w-56 whitespace-normal wrap-anywhere tabular-nums">{format(change.after)}</TableCell>
           </TableRow>)}
         </TableBody>
       </Table>

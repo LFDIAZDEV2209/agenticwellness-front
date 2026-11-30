@@ -19,6 +19,7 @@ export interface MotorDraft {
   parameters: Record<string, MotorParameterValue>;
   createdBy: string;
   reason: string;
+  mayApprove?: boolean;
   contentKind: MotorBundleKind | "parameters";
   status: "pending" | "approved" | "expired" | "revoked";
   publishedVersion: number | null;

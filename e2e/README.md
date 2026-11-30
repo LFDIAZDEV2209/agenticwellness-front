@@ -330,3 +330,14 @@ la suite. Las capturas se guardan en `qa-reports/program-erp-app/`.
 La suite general excluye este spec porque necesita los dos servidores.
 No agrega claves i18n ES/EN.
 
+
+## Revisión profesional del Motor 365
+
+```bash
+yarn playwright test -c playwright.motor-review.config.ts
+```
+
+Corre en el ERP de desarrollo con respuestas HTTP sintéticas y comprueba la entrada
+desde Configuración, los cuatro tipos de contenido, la firma del borrador exacto y
+la vista móvil. La aceptación real de firmas y la publicación a Antares se prueban
+por separado con `test:kan149` en la suite Wellness365 E2E del backend.
