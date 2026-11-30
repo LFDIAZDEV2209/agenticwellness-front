@@ -5,7 +5,8 @@ const actor = "qa-reviewer";
 const motorPath = "/api/v1/erp/motor365";
 const draftPath = motorPath + "/parameters/drafts";
 
-async function mockReview(page: Page, approval?: Partial<Record<MotorDraft["contentKind"], boolean>>) {
+async function mockReview(page: Page, approval?: Partial<Record<MotorDraft["contentKind"], boolean>>,
+  initialize?: (rows: MotorDraft[]) => void) {
   const rows: MotorDraft[] = ([
     ["parameters", "Referencia nutricional de prueba", { floorF: 1400, step: 100 }],
     ["food-catalog", "Alimentos de prueba", { foods: { oats: { es: "Avena integral", en: "Whole oats", kcal: 389, protein: 17, carbs: 66, fat: 7 } }, alternatives: {} }],
@@ -21,6 +22,7 @@ async function mockReview(page: Page, approval?: Partial<Record<MotorDraft["cont
     mayApprove: approval ? approval[contentKind] : true,
     status: "pending", publishedVersion: null, approval: null, revocation: null,
   }));
+  initialize?.(rows);
   const writes: { path: string; body: unknown }[] = [];
   await page.route("**/api/**", async route => {
     const req = route.request();
@@ -93,11 +95,22 @@ test("revisa el contenido sin cambios, firma su huella y conserva el comprobante
     await page.screenshot({ path: test.info().outputPath("review-desktop.png"), animations: "disabled" });
   await queue.getByRole("button", { name: "Aprobar revisión" }).click();
   await expect(queue.getByRole("heading", { name: "Aprobación registrada" })).toBeVisible();
-  await expect(queue.getByRole("region", { name: "Aprobación registrada" })).toBeFocused();
+  const receipt = queue.getByRole("region", { name: "Aprobación registrada" });
+  await expect(receipt).toBeFocused();
+  await expect(receipt.getByText("Pendiente de publicación", { exact: true })).toBeVisible();
+  await expect(receipt.getByText("Un administrador autorizado debe publicar esta revisión antes de que el contenido cambie en Antares.")).toBeVisible();
+  await expect(receipt.getByText("draft-0", { exact: true })).toBeVisible();
+  const content = queue.getByRole("region", { name: "Contenido del borrador" });
+  expect((await receipt.boundingBox())!.y).toBeLessThan((await content.boundingBox())!.y);
+  await expect(queue.getByRole("button", { name: "Aprobar revisión" })).toHaveCount(0);
+  await expect(queue.getByRole("button", { name: "Publicar revisión" })).toHaveCount(0);
   await expect(queue.getByText("TEST-149", { exact: true })).toBeVisible();
   await expect(queue.getByText("Contenido verificado.", { exact: true })).toBeVisible();
   if (process.env.MOTOR_REVIEW_CAPTURE)
     await page.screenshot({ path: test.info().outputPath("review-receipt.png"), animations: "disabled" });
+  await page.reload();
+  await queue.getByRole("button", { name: /Referencia nutricional de prueba/ }).click();
+  await expect(receipt.getByText("Pendiente de publicación", { exact: true })).toBeVisible();
   expect(writes).toEqual([{ path: draftPath + "/draft-0/approve", body: {
     hash: "1".repeat(64), validUntil: "2030-06-01T17:00:00.000Z", notes: "Contenido verificado.",
   } }]);
@@ -134,5 +147,40 @@ test("solo presenta la firma en las áreas autorizadas por el servidor", async (
   await expect(queue.getByRole("button", { name: "Aprobar revisión" })).toHaveCount(0);
   await queue.getByRole("button", { name: /Alimentos de prueba/ }).click();
   await expect(queue.getByRole("button", { name: "Aprobar revisión" })).toBeEnabled();
+  expect(writes).toEqual([]);
+});
+
+test("distingue publicación histórica, aprobación no vigente y revocación en móvil", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const writes = await mockReview(page, undefined, rows => {
+    for (const [index, status] of (["approved", "expired", "revoked"] as const).entries()) {
+      const row = rows[index];
+      row.status = status;
+      row.publishedVersion = 7 + index;
+      row.approval = {
+        reviewerId: actor, licenseNumber: "TEST-149", approvedAt: "2026-11-30T16:00:00.000Z",
+        validUntil: "2030-06-01T17:00:00.000Z", notes: null,
+      };
+    }
+    rows[2].revocation = { revokedBy: "qa-admin", revokedAt: "2026-12-01T15:00:00.000Z", reason: "Motivo de prueba." };
+  });
+  await page.goto("/settings/motor365-parameters");
+  const queue = page.getByRole("region", { name: "Revisión profesional de parámetros" });
+  const receipt = queue.getByRole("region", { name: "Aprobación registrada" });
+
+  await queue.getByRole("button", { name: /Referencia nutricional de prueba/ }).click();
+  await expect(receipt.getByText("Publicación registrada", { exact: true })).toBeVisible();
+  await expect(receipt.getByText("Versión publicada 7", { exact: true })).toBeVisible();
+
+  await queue.getByRole("button", { name: /Alimentos de prueba/ }).click();
+  await expect(receipt.getByText("Aprobación no vigente", { exact: true })).toBeVisible();
+  await expect(receipt.getByText("Versión publicada 8", { exact: true })).toBeVisible();
+  await expect(receipt.getByText("Pendiente de publicación", { exact: true })).toHaveCount(0);
+
+  await queue.getByRole("button", { name: /Ejercicios de prueba/ }).click();
+  await expect(receipt.getByText("Aprobación revocada", { exact: true })).toBeVisible();
+  await expect(receipt.getByText("Motivo de prueba.", { exact: true })).toBeVisible();
+  await expect(queue.getByRole("button", { name: "Publicar revisión" })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(writes).toEqual([]);
 });

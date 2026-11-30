@@ -11,6 +11,7 @@ import { useI18n } from "@/providers/i18n-provider";
 import { ApiError } from "@/lib/api/http";
 import { motorContentLabels, readMotorBundle, readMotorDrafts, mutateMotorDraft, type MotorDraft } from "../services/motor-content-review-service";
 import { parameterDiff, readParameterVersion, type MotorParameterDifference } from "../services/motor-parameter-history-service";
+import { MotorApprovalReceipt } from "./motor-approval-receipt";
 import { MotorContentPreview } from "./motor-content-preview";
 import { MotorContentDraftForm } from "./motor-content-draft-form";
 
@@ -157,10 +158,11 @@ function DraftDetails({ draft, publish, sign, userId, onUpdated, onBusy, renderD
   onBusy: (busy: boolean) => void;
   renderDiff: (diff: MotorParameterDifference[], version: number) => React.ReactNode;
 }) {
-  const { lang, t } = useI18n();
+  const { t } = useI18n();
   const approvalHeading = useId();
   const approvalHelp = useId();
   const receipt = useRef<HTMLElement>(null);
+  const focusReceipt = useRef(false);
   const [diff, setDiff] = useState<MotorParameterDifference[] | "error">();
   const [until, setUntil] = useState("");
   const [notes, setNotes] = useState("");
@@ -169,6 +171,12 @@ function DraftDetails({ draft, publish, sign, userId, onUpdated, onBusy, renderD
   const [error, setError] = useState<"action" | "approval-authorization">();
   const running = useRef<AbortController>(null);
   useEffect(() => () => running.current?.abort(), []);
+  useEffect(() => {
+    if (draft.approval && focusReceipt.current) {
+      focusReceipt.current = false;
+      receipt.current?.focus();
+    }
+  }, [draft.approval]);
   useEffect(() => {
     const controller = new AbortController();
     const kind = draft.contentKind ?? "parameters";
@@ -190,8 +198,8 @@ function DraftDetails({ draft, publish, sign, userId, onUpdated, onBusy, renderD
     try {
       const updated = await mutateMotorDraft(draft.id, operation, input, controller.signal);
       if (!controller.signal.aborted) {
+        focusReceipt.current = updated.approval !== null;
         onUpdated(updated);
-        if (operation === "approve") requestAnimationFrame(() => receipt.current?.focus());
       }
     } catch (failure) {
       if (!controller.signal.aborted)
@@ -204,8 +212,6 @@ function DraftDetails({ draft, publish, sign, userId, onUpdated, onBusy, renderD
       }
     }
   };
-  const time = new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short" });
-  const formatTime = (value: string) => time.format(new Date(value));
   const approval = draft.approval;
   const pendingSignature = sign && draft.status === "pending";
   const canSign = pendingSignature && draft.mayApprove === true && draft.createdBy !== userId;
@@ -227,6 +233,7 @@ function DraftDetails({ draft, publish, sign, userId, onUpdated, onBusy, renderD
       <p className="mt-1 text-xs text-muted-foreground">{t("Versión base {version}", { version: String(draft.baseVersion) })}</p>
     </header>
     <div className="min-w-0 space-y-5 px-4 py-5 sm:px-6">
+      {approval && <MotorApprovalReceipt draft={draft} approval={approval} headingId={approvalHeading} receiptRef={receipt} />}
       <MotorContentPreview draft={draft} />
       <div>
         <h4 className="mb-2 font-heading text-sm font-semibold">{t("Comparación con la versión base")}</h4>
@@ -254,23 +261,7 @@ function DraftDetails({ draft, publish, sign, userId, onUpdated, onBusy, renderD
       </details>
     </div>
 
-    {(pendingSignature || approval || publish || error) && <div className="space-y-4 rounded-b-2xl border-t bg-muted/30 px-4 py-5 sm:px-6">
-      {approval && <section ref={receipt} tabIndex={-1} aria-labelledby={approvalHeading} className="scroll-mt-4 rounded-xl border bg-card p-4 focus-visible:outline-2 focus-visible:outline-ring">
-        <h4 id={approvalHeading} className="flex items-center gap-2 font-heading text-base font-semibold">
-          <ClipboardCheck aria-hidden className="size-4 text-muted-foreground" /> {t("Aprobación registrada")}
-        </h4>
-        <p role="status" className="mt-1.5 text-sm text-muted-foreground">
-          {draft.publishedVersion === null ? t("Esta revisión no se ha publicado.") : t("Publicada como versión {version}", { version: String(draft.publishedVersion) })}
-        </p>
-        <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-          <div><dt className="text-xs text-muted-foreground">{t("Fecha de aprobación")}</dt><dd>{formatTime(approval.approvedAt)}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">{t("Válido hasta")}</dt><dd>{formatTime(approval.validUntil)}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">{t("Número de licencia")}</dt><dd className="wrap-anywhere">{approval.licenseNumber}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">{t("Revisor (ID)")}</dt><dd className="wrap-anywhere">{approval.reviewerId}</dd></div>
-          {approval.notes && <div className="sm:col-span-2"><dt className="text-xs text-muted-foreground">{t("Notas de revisión")}</dt><dd className="whitespace-pre-wrap wrap-anywhere">{approval.notes}</dd></div>}
-        </dl>
-      </section>}
-      {draft.revocation && <p className="text-sm wrap-anywhere">{t("Revocado")} · {formatTime(draft.revocation.revokedAt)} · {draft.revocation.revokedBy} · {draft.revocation.reason}</p>}
+    {(pendingSignature || (publish && draft.publishedVersion === null) || canRevoke || error) && <div className="space-y-4 rounded-b-2xl border-t bg-muted/30 px-4 py-5 sm:px-6">
       {pendingSignature && !canSign && <p className="text-sm text-muted-foreground">
         {draft.createdBy === userId ? t("No puedes firmar un borrador que creaste.") : t("No tienes autorización vigente para firmar este borrador.")}
       </p>}

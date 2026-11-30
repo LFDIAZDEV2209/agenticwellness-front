@@ -6525,5 +6525,14 @@
   "Valores nutricionales por 100 g": "Valores nutricionales por 100 g",
   "No puedes firmar un borrador que creaste.": "No puedes firmar un borrador que creaste.",
   "No tienes autorización vigente para firmar este borrador.": "No tienes autorización vigente para firmar este borrador.",
-  "No se pudo firmar. Verifica tu autorización para el área y la fecha de vencimiento de tu licencia.": "No se pudo firmar. Verifica tu autorización para el área y la fecha de vencimiento de tu licencia."
+  "No se pudo firmar. Verifica tu autorización para el área y la fecha de vencimiento de tu licencia.": "No se pudo firmar. Verifica tu autorización para el área y la fecha de vencimiento de tu licencia.",
+  "Aprobación revocada": "Aprobación revocada",
+  "Aprobación no vigente": "Aprobación no vigente",
+  "Pendiente de publicación": "Pendiente de publicación",
+  "Publicación registrada": "Publicación registrada",
+  "Versión publicada {version}": "Versión publicada {version}",
+  "Un administrador autorizado debe publicar esta revisión antes de que el contenido cambie en Antares.": "Un administrador autorizado debe publicar esta revisión antes de que el contenido cambie en Antares.",
+  "Este comprobante registra la publicación y no indica qué versión está mostrando Antares ahora.": "Este comprobante registra la publicación y no indica qué versión está mostrando Antares ahora.",
+  "Esta aprobación ya no autoriza la publicación de este borrador.": "Esta aprobación ya no autoriza la publicación de este borrador.",
+  "ID del borrador": "ID del borrador"
 }
