@@ -8,9 +8,23 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-# CoppAddresd Frontend � Agent Guide
+# Agentic Wellness Frontend � Agent Guide
 
-Next.js 16, React 19, Tailwind CSS 4, Yarn 4. Frontend de la plataforma CoppAddresd.
+Next.js 16, React 19, Tailwind CSS 4, Yarn 4. Frontend de la plataforma Agentic Wellness.
+
+## Identidad vigente — OBLIGATORIA
+
+- El producto activo es **Agentic Wellness** (`https://erp.agenticwellness.ai/`). La marca
+  CoppAddresd/coppadresd quedó separada al corte `coppadresd-final-2026-11-22`; no uses sus logos,
+  colores ni copy como referencia para trabajo nuevo.
+- El nombre de esta carpeta, paquetes, claves de almacenamiento y recursos AWS `cooppadresd-*` son
+  identificadores técnicos históricos, no la marca del producto. No los renombres por cosmética y no
+  apagues recursos por su nombre: varios siguen siendo producción viva de Agentic Wellness.
+- La infraestructura `coppadresd-prod-*` y los repos `coppadresd-archive-*` pertenecen al producto
+  separado y quedan fuera de los despliegues de Agentic Wellness.
+- Toda UI, metadata, favicon, asset y documentación nueva debe usar la identidad Agentic Wellness.
+  Consulta también el `AGENTS.md` raíz y la decisión
+  `.ai/knowledge/decisions/2026-11-25-separacion-infra-agenticwellness-coppadresd.md`.
 
 ## Commands
 

@@ -20,6 +20,15 @@
   --color-brand-blue-soft: var(--brand-blue-soft);
   --color-brand-blue-mid: var(--brand-blue-mid);
   --color-brand-blue-deep: var(--brand-blue-deep);
+  --color-aw-canvas: var(--aw-canvas);
+  --color-aw-surface: var(--aw-surface);
+  --color-aw-line: var(--aw-line);
+  --color-aw-ink: var(--aw-ink);
+  --color-aw-muted: var(--aw-muted);
+  --color-aw-violet: var(--aw-violet);
+  --color-aw-focus: var(--aw-focus);
+  --color-aw-night-ink: var(--aw-night-ink);
+  --color-aw-night-muted: var(--aw-night-muted);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -105,6 +114,33 @@
     #07425f 60%,
     #0e5f63 100%
   );
+
+  /* === IDENTIDAD AGENTIC WELLNESS (agentic-erp-login-brand) ===
+     Tokens aislados con prefijo --aw-*: hoy solo los consume el login. NO
+     sustituyen --accent-color, --primary ni --brand-*, de los que depende el
+     resto del ERP. Origen: orbe de agenticwellness-web (logo-symbol.svg) y
+     superficie «Tu Plan de Bienestar» de la app (--wm-*). Contrastes AA
+     verificados en design.md §4. */
+  --aw-canvas: #eff0f5;
+  --aw-backdrop:
+    radial-gradient(ellipse at 12% 92%, #fbe7e99c, transparent 55%),
+    radial-gradient(ellipse at 96% 8%, #b8cef770, transparent 60%);
+  --aw-surface: #ffffffc7;
+  --aw-line: #ddd6f0;
+  --aw-ink: #152e57;
+  --aw-muted: #4f5f74;
+  --aw-violet: #4b3a9e;
+  --aw-cta: linear-gradient(105deg, #7a55bd, #4f63c4);
+  --aw-cta-shadow: 0 14px 30px -14px #4f3fa0a6;
+  /* Tinta del thumb blanco y tono medio del degradado (anillo de foco). */
+  --aw-cta-thumb-ink: #4b3a9e;
+  --aw-cta-mid: #5b4bb3;
+  --aw-focus: #4964c8;
+  --aw-night: linear-gradient(160deg, #1e1b4b 0%, #18224a 55%, #152a49 100%);
+  --aw-night-ink: #f3f2fb;
+  --aw-night-muted: #c7c9e6;
+  --aw-radius: 18px;
+  --aw-shadow: 0 5px 16px #42246e0d;
   --background: #eff2f7;
   --foreground: #1a1d2e;
 
@@ -187,6 +223,18 @@
 
 .dark {
   color-scheme: dark;
+  /* Identidad Agentic Wellness en oscuro (solo login). */
+  --aw-canvas: #0f1024;
+  --aw-backdrop:
+    radial-gradient(ellipse at 12% 92%, #4f46e533, transparent 55%),
+    radial-gradient(ellipse at 96% 8%, #d946ef1f, transparent 60%);
+  --aw-surface: #171a35;
+  --aw-line: #2e3157;
+  --aw-ink: #e7e9f7;
+  --aw-muted: #a9b0cc;
+  --aw-violet: #c4b5fd;
+  --aw-focus: #a78bfa;
+  --aw-shadow: 0 8px 24px #0006;
   --background: #0b1420;
   --foreground: #e7edf5;
 
@@ -454,9 +502,8 @@
 .dark .sidebar-brand-mark {
   background: transparent;
 }
-.dark .sidebar-brand-mark img {
-  filter: brightness(0) invert(0.85);
-}
+/* El orbe de Agentic Wellness tiene núcleo claro y anillo luminoso: se lee
+   sobre el rail oscuro sin filtros (el antiguo símbolo PNG necesitaba invertirse). */
 .dark .sidebar-account {
   background: transparent;
   color: var(--foreground);
@@ -614,11 +661,79 @@
   }
 }
 
-/* Río del login — las corrientes se mueven por SMIL (animateTransform);
-   con movimiento reducido se ocultan y queda la banda teal estática. */
-@media (prefers-reduced-motion: reduce) {
-  .river-flow {
-    display: none;
+/* === Login Agentic Wellness (agentic-erp-login-brand) ===
+   Lienzo, campos y superficies del navegador (selección, caret) con tokens --aw-*.
+   Motion: una sola entrada finita (< 1,5 s en total) que solo existe con
+   prefers-reduced-motion: no-preference; el estado por defecto es el final y
+   visible, así que con movimiento reducido no hay nada que cancelar y no hay
+   bucles que exijan control de pausa (WCAG 2.2.2). */
+.aw-login {
+  caret-color: var(--aw-violet);
+  accent-color: var(--aw-violet);
+}
+.aw-login ::selection {
+  background: color-mix(in srgb, var(--aw-violet) 22%, transparent);
+  color: var(--aw-ink);
+}
+.aw-login-canvas {
+  background: var(--aw-backdrop), var(--aw-canvas);
+}
+.aw-night {
+  background: var(--aw-night);
+}
+.aw-night ::selection {
+  background: #a78bfa55;
+  color: var(--aw-night-ink);
+}
+.aw-login .aw-field {
+  border-radius: 14px;
+  border-color: var(--aw-line);
+  background: var(--aw-surface);
+  color: var(--aw-ink);
+  box-shadow: var(--aw-shadow);
+}
+.aw-login .aw-field::placeholder {
+  color: var(--aw-muted);
+}
+.aw-login .aw-field:focus-visible {
+  border-color: var(--aw-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--aw-focus) 35%, transparent);
+}
+.aw-orb,
+.aw-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes aw-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes aw-orb-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes aw-ring-settle {
+  from {
+    opacity: 0;
+    transform: rotate(-12deg) scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aw-rise {
+    animation: aw-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--aw-i, 0) * 70ms);
+  }
+  .aw-orb-stage .aw-orb {
+    animation: aw-orb-in 900ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+  }
+  .aw-orb-stage .aw-ring {
+    animation: aw-ring-settle 1300ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
   }
 }
 

@@ -1,0 +1,38 @@
+import type { MetadataRoute } from "next";
+
+/**
+ * Manifest mínimo de identidad de Agentic Wellness para el ERP. No convierte el
+ * ERP en PWA instalable (`display: "browser"`, sin service worker nuevo): solo
+ * aporta nombre, colores e iconos de marca a navegadores y accesos directos.
+ */
+export default function manifest(): MetadataRoute.Manifest {
+  return {
+    name: "Agentic Wellness · ERP",
+    short_name: "AW ERP",
+    description: "Agentic Wellness AI clinical administration panel",
+    start_url: "/",
+    display: "browser",
+    background_color: "#eff0f5",
+    theme_color: "#1e1b4b",
+    icons: [
+      {
+        src: "/brand/icon-192.png",
+        sizes: "192x192",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "/brand/icon-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "/brand/maskable-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
+      },
+    ],
+  };
+}

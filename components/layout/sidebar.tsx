@@ -131,12 +131,13 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           >
             <span className="sidebar-brand-mark flex size-12 shrink-0 items-center justify-center rounded-xl bg-white">
               <Image
-                src="/LogoIndividual.png"
+                src="/brand/agentic-wellness-symbol.svg"
                 alt=""
                 loading="eager"
-                width={197}
-                height={197}
-                className="size-14 max-w-none shrink-0 object-contain"
+                unoptimized
+                width={40}
+                height={40}
+                className="size-10 shrink-0"
               />
             </span>
             <span
