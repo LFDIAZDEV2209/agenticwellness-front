@@ -55,3 +55,56 @@ export const exportMotorTimeline = (id: string, filters: MotorEventFilter, lang:
   query.set("lang", lang);
   return apiFetch<Blob>(`${endpoint(id)}/export?${query}`, { method: "POST", responseType: "blob", cache: "no-store", signal });
 };
+
+// KAN-151 · sesiones de ejercicio registradas por el equipo (una por persona y día canónico del Motor 365).
+export const sessionSymptoms = ["mareo", "hambre", "fatiga", "insomnio", "nauseas"] as const;
+export type SessionSymptom = (typeof sessionSymptoms)[number];
+
+export interface ExerciseSession {
+  id: string;
+  day: number;
+  localDate: string;
+  revision: number;
+  exerciseIds: string[];
+  durationMinutes: number;
+  symptoms: string[];
+  reason: string | null;
+  createdAt: string;
+}
+
+export interface ExerciseSessionDay {
+  day: number;
+  today: number;
+  localDate: string;
+  planVersion: number;
+  exercise: { minutes: number; items: { id: string; minutes: number; description: { es: string; en: string } }[] } | null;
+  appLog: { completedExercise: boolean; adherence: number | null; symptoms: string[] | null } | null;
+  session: ExerciseSession | null;
+  history: ExerciseSession[];
+}
+
+export type ExerciseSessionInput = {
+  exerciseIds: string[];
+  durationMinutes: number;
+  symptoms: string[];
+  planVersion: number;
+  expectedRevision: number;
+  reason?: string;
+};
+
+type SessionPage = { items: ExerciseSession[]; page: number; hasNext: boolean };
+
+export const readExerciseSessions = (id: string, range: { from: string; to: string }, page: number, signal: AbortSignal) => {
+  const query = queryFor({ ...range, kind: "" });
+  query.set("page", String(page));
+  return apiFetch<SessionPage>(`${endpoint(id)}/sessions?${query}`, { cache: "no-store", signal });
+};
+
+export const readExerciseSessionDay = (id: string, day: number | undefined, signal: AbortSignal) =>
+  apiFetch<ExerciseSessionDay>(`${endpoint(id)}/sessions/day${day ? `?day=${day}` : ""}`, { cache: "no-store", signal });
+
+export const saveExerciseSession = (id: string, day: number, input: ExerciseSessionInput, key: string, signal: AbortSignal) =>
+  apiFetch<ExerciseSession>(`${endpoint(id)}/sessions/${day}`, {
+    method: "POST", cache: "no-store", signal, headers: { "Idempotency-Key": key },
+    body: JSON.stringify(input),
+  });

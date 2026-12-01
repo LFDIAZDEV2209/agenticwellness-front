@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, Download, ListChecks } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { ArrowLeft, Download, Dumbbell, ListChecks } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,6 +11,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { useAppContext } from "@/providers/context-provider";
 import { useI18n, useT } from "@/providers/i18n-provider";
 import { exportMotorTimeline, readMotorTimeline, type MotorEventFilter } from "../services/motor-timeline-service";
+import { exerciseSessionsAnchor, MotorExerciseSessions } from "./motor-exercise-sessions";
 import { MotorFollowUps } from "./motor-follow-ups";
 
 const startFilters: MotorEventFilter = { from: "", to: "", kind: "" };
@@ -40,7 +41,8 @@ export function MotorTimeline({ patientId }: { patientId: string }) {
       <p className="text-sm text-muted-foreground">{t("Última versión registrada de cada decisión del motor. Las fechas corresponden al registro en UTC.")}</p>
     </header>
     {mayView ? <TimelineContent key={`${patientId}:${user.id}:${activeClinicId ?? ""}`} patientId={patientId} mayExport={can("Program.Export")}
-      mayReadFollowUps={can("Program.FollowUpView")} mayWriteFollowUps={can("Program.FollowUpManage")} />
+      mayReadFollowUps={can("Program.FollowUpView")} mayWriteFollowUps={can("Program.FollowUpManage")}
+      mayReadSessions={can("Program.ExerciseSessionView")} mayWriteSessions={can("Program.ExerciseSessionManage")} />
       : loading || (user && contextLoading) ? <Pending /> : <Denied />}
   </section>;
 }
@@ -55,8 +57,9 @@ function Denied() {
   return <p role="alert" className="rounded-xl border p-4">{t("No tienes acceso a la bitácora de esta persona.")}</p>;
 }
 
-function TimelineContent({ patientId, mayExport, mayReadFollowUps, mayWriteFollowUps }: {
+function TimelineContent({ patientId, mayExport, mayReadFollowUps, mayWriteFollowUps, mayReadSessions, mayWriteSessions }: {
   patientId: string; mayExport: boolean; mayReadFollowUps: boolean; mayWriteFollowUps: boolean;
+  mayReadSessions: boolean; mayWriteSessions: boolean;
 }) {
   const t = useT();
   const { lang } = useI18n();
@@ -71,6 +74,9 @@ function TimelineContent({ patientId, mayExport, mayReadFollowUps, mayWriteFollo
   const [downloading, setDownloading] = useState(false);
   const exportRequest = useRef<AbortController | null>(null);
   const current = result?.selection === selection ? result : undefined;
+  const { from, to } = selection.filters;
+  // Las sesiones comparten el rango UTC aplicado; el tipo de evento solo filtra decisiones del motor.
+  const sessionRange = useMemo(() => ({ from, to }), [from, to]);
   const data = current?.data;
   const kinds = { ajuste: t("Ajuste semanal"), sin: t("Semana sin ajuste"), meta: t("Meta alcanzada"), modo: t("Cambio de fase"),
     pausa_ej: t("Pausa de ejercicio"), reanudar_ej: t("Fin de pausa de ejercicio") };
@@ -124,6 +130,9 @@ function TimelineContent({ patientId, mayExport, mayReadFollowUps, mayWriteFollo
 
   if (current?.denied) return <Denied />;
   return <>
+    {mayReadSessions && <a href={`#${exerciseSessionsAnchor}`} className={`${buttonVariants({ variant: "outline" })} min-h-11 justify-self-start`}>
+      <Dumbbell aria-hidden="true" />{t("Sesiones del equipo")}
+    </a>}
     <form onSubmit={applyFilters} className="grid min-w-0 grid-cols-1 items-end gap-3 rounded-xl border bg-card p-4 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
       <label className="grid min-w-0 gap-1 text-sm font-medium">{t("Desde (UTC)")}<Input type="date" name="from" className="min-h-11" /></label>
       <label className="grid min-w-0 gap-1 text-sm font-medium">{t("Hasta (UTC)")}<Input type="date" name="to" className="min-h-11" /></label>
@@ -168,7 +177,8 @@ function TimelineContent({ patientId, mayExport, mayReadFollowUps, mayWriteFollo
         <span className="text-sm text-muted-foreground">{t("Página {page}", { page: String(data.page) })}</span>
         <Button variant="outline" className="min-h-11" disabled={!data.hasNext} onClick={() => setSelection({ ...selection, page: selection.page + 1 })}>{t("Página siguiente")}</Button>
       </nav>}
-      {mayReadFollowUps && <MotorFollowUps patientId={patientId} mayWrite={mayWriteFollowUps} />}
     </>}
+    {mayReadSessions && <MotorExerciseSessions patientId={patientId} range={sessionRange} mayWrite={mayWriteSessions} />}
+    {current && data && mayReadFollowUps && <MotorFollowUps patientId={patientId} mayWrite={mayWriteFollowUps} />}
   </>;
 }

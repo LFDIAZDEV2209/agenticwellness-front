@@ -155,3 +155,178 @@ test("no consulta ni muestra seguimientos sin el permiso dedicado", async ({ pag
   await expect(page.getByRole("heading", { name: "Seguimiento interno" })).toHaveCount(0);
   expect(requested).toBe(false);
 });
+
+// KAN-151 · sesiones de ejercicio registradas por el equipo (datos sintéticos, sin producción).
+const sessionsApi = `${api}/sessions`;
+const exerciseItems = [
+  { id: "walk-30", minutes: 30, description: { es: "Caminata continua", en: "Continuous walk" } },
+  { id: "mobility-10", minutes: 10, description: { es: "Movilidad de cadera", en: "Hip mobility" } },
+];
+const appLog = { completedExercise: true, adherence: 85, symptoms: ["fatiga"] };
+const sessionDay = (day: number, session: Record<string, unknown> | null = null, history: unknown[] = []) => ({
+  day, today: 12, localDate: `2026-11-${String(day).padStart(2, "0")}`, planVersion: 8,
+  exercise: { minutes: 40, items: exerciseItems }, appLog: day === 12 ? appLog : null, session, history,
+});
+const staffSession = {
+  id: "5b3a8f9e-2f7c-4f1e-9d33-000000000151", day: 12, localDate: "2026-11-12", revision: 1,
+  exerciseIds: ["walk-30"], durationMinutes: 28, symptoms: ["mareo"], reason: null as string | null, createdAt: "2026-11-13T03:30:00Z",
+};
+const sessionPermissions = ["Patients.View", "Program.Profile360View", "Program.Export", "Program.ExerciseSessionView", "Program.ExerciseSessionManage"];
+
+test("el equipo registra una sesión de un día pasado sin tocar el cierre de la app ni el CSV", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await mockProfile360Http(page, { permissions: sessionPermissions });
+  await page.route(`${api}?*`, route => route.fulfill({ json: { events: [example], page: 1, hasNext: false } }));
+  await page.route(`${api}/export?*`, route => route.fulfill({ contentType: "text/csv; charset=utf-8", body: `"ID","Event"\n"${example.id}","ajuste"\n` }));
+  const saved = { ...staffSession, id: "9d1c7c1e-1111-4a2b-8c3d-000000000011", day: 11, localDate: "2026-11-11", exerciseIds: ["walk-30", "mobility-10"], durationMinutes: 25, symptoms: [], createdAt: "2026-11-30T15:00:00Z" };
+  const listQueries: URLSearchParams[] = [];
+  const dayQueries: (string | null)[] = [];
+  let posted: { url: string; body: Record<string, unknown>; key: string } | undefined;
+  await page.route(`${sessionsApi}**`, route => {
+    const url = new URL(route.request().url());
+    if (route.request().method() === "POST") {
+      posted = { url: url.pathname, body: route.request().postDataJSON(), key: route.request().headers()["idempotency-key"] };
+      return route.fulfill({ status: 201, json: saved });
+    }
+    if (url.pathname.endsWith("/sessions/day")) {
+      dayQueries.push(url.searchParams.get("day"));
+      return route.fulfill({ json: sessionDay(Number(url.searchParams.get("day") ?? 12)) });
+    }
+    listQueries.push(url.searchParams);
+    return route.fulfill({ json: { items: posted ? [saved] : [], page: 1, hasNext: false } });
+  });
+  await page.goto(timeline);
+  await page.getByRole("link", { name: "Sesiones del equipo" }).click();
+  const section = page.getByRole("region", { name: "Sesiones de ejercicio del equipo" });
+  await expect(section.getByText("No hay sesiones registradas por el equipo.")).toBeVisible();
+  await section.getByRole("button", { name: "Registrar sesión" }).click();
+  const dialog = page.getByRole("dialog", { name: "Registrar sesión" });
+  const daySelect = dialog.getByLabel("Día del plan (zona horaria de la persona)");
+  await expect(daySelect).toHaveValue("12");
+  await expect(daySelect.locator("option")).toHaveCount(12);
+  const appCard = dialog.getByRole("region", { name: "Registrado por la persona en la app" });
+  await expect(appCard).toContainText("Ejercicio completado: Sí");
+  await expect(appCard).toContainText("Fatiga");
+  await daySelect.selectOption("11");
+  await expect(dialog.getByText("La persona no registró el cierre de este día en la app.")).toBeVisible();
+  const duration = dialog.getByLabel("Duración real (min)");
+  await expect(duration).toHaveValue("");
+  await expect(dialog.getByText("Prescrito: 40 min")).toBeVisible();
+  await dialog.getByRole("button", { name: "Guardar sesión" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("Marca al menos un ejercicio realizado.");
+  await expect(dialog.getByRole("alert")).toContainText("Indica la duración real en minutos enteros (1 a 1440).");
+  await expect(dialog.getByRole("alert")).toContainText("Marca los síntomas o «Sin síntomas».");
+  expect(posted).toBeUndefined();
+  await dialog.getByRole("checkbox", { name: /Caminata continua/ }).check();
+  await dialog.getByRole("checkbox", { name: /Movilidad de cadera/ }).check();
+  await duration.fill("25");
+  await dialog.getByRole("checkbox", { name: "Mareo" }).check();
+  await dialog.getByRole("checkbox", { name: /Sin síntomas/ }).check();
+  await expect(dialog.getByRole("checkbox", { name: "Mareo" })).not.toBeChecked();
+  await expect(dialog.getByRole("checkbox", { name: "Mareo" })).toBeDisabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await dialog.getByRole("button", { name: "Guardar sesión" }).click();
+  await expect(dialog).toHaveCount(0);
+  // StrictMode en desarrollo puede repetir la carga inicial; lo relevante es no pedir ?day=12 tras el día por defecto.
+  expect([...new Set(dayQueries)]).toEqual([null, "11"]);
+  expect(posted!.url).toMatch(/\/motor-timeline\/sessions\/11$/);
+  expect(posted!.key).toMatch(/^[a-f0-9-]{36}$/);
+  expect(posted!.body).toEqual({ exerciseIds: ["walk-30", "mobility-10"], durationMinutes: 25, symptoms: [], planVersion: 8, expectedRevision: 0 });
+  const card = section.getByRole("listitem").filter({ hasText: "Día 11" });
+  await expect(card).toContainText("25 min");
+  await expect(card).toContainText("Sin síntomas");
+  await expect(card).toContainText("UTC");
+  await expect(page.getByRole("status").filter({ hasText: "Sesión registrada" })).toBeAttached();
+  await page.getByLabel("Desde (UTC)").fill("2026-11-01");
+  await page.getByLabel("Hasta (UTC)").fill("2026-11-30");
+  await page.getByRole("button", { name: "Aplicar filtros" }).click();
+  await expect.poll(() => listQueries.at(-1) && Object.fromEntries(listQueries.at(-1)!)).toMatchObject({ from: "2026-11-01", to: "2026-11-30", page: "1" });
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Descargar CSV" }).click();
+  const csv = await readFile((await (await downloadPromise).path())!, "utf8");
+  expect(csv).not.toContain(saved.id);
+});
+
+test("corrige con motivo, reintenta con la misma clave y conserva el borrador ante un conflicto", async ({ page }) => {
+  await mockProfile360Http(page, { permissions: sessionPermissions });
+  await page.route(`${api}?*`, route => route.fulfill({ json: { events: [], page: 1, hasNext: false } }));
+  let current: typeof staffSession = staffSession;
+  const posts: { body: Record<string, unknown>; key: string }[] = [];
+  await page.route(`${sessionsApi}**`, route => {
+    const url = new URL(route.request().url());
+    if (route.request().method() === "POST") {
+      posts.push({ body: route.request().postDataJSON(), key: route.request().headers()["idempotency-key"] });
+      if (posts.length === 1) return route.abort("failed");
+      if (posts.length === 2) {
+        current = { ...staffSession, revision: 2, durationMinutes: 30, reason: "Otra corrección sintética.", createdAt: "2026-11-30T10:00:00Z" };
+        return route.fulfill({ status: 409, json: { code: "session_revision_changed" } });
+      }
+      current = { ...current, revision: 3, durationMinutes: 32, reason: "Duración medida con cronómetro.", createdAt: "2026-11-30T16:00:00Z" };
+      return route.fulfill({ json: current });
+    }
+    if (url.pathname.endsWith("/sessions/day")) return route.fulfill({ json: sessionDay(12, current, [current]) });
+    return route.fulfill({ json: { items: [current], page: 1, hasNext: false } });
+  });
+  await page.goto(timeline);
+  const section = page.getByRole("region", { name: "Sesiones de ejercicio del equipo" });
+  const card = section.getByRole("listitem").filter({ hasText: "Día 12" });
+  await expect(card).toContainText("28 min");
+  await expect(card).toContainText("Mareo");
+  await card.getByRole("button", { name: "Ver o corregir" }).click();
+  const dialog = page.getByRole("dialog", { name: "Sesión del día 12" });
+  await expect(dialog.getByRole("region", { name: "Registrado por el equipo" })).toContainText("28 min");
+  await expect(dialog.getByRole("region", { name: "Registrado por la persona en la app" })).toContainText("Fatiga");
+  await dialog.getByRole("button", { name: "Corregir sesión" }).click();
+  await expect(dialog.getByLabel("Duración real (min)")).toHaveValue("28");
+  await dialog.getByLabel("Duración real (min)").fill("32");
+  await dialog.getByRole("button", { name: "Guardar corrección" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("Indica el motivo de la corrección.");
+  await dialog.getByLabel("Motivo de la corrección").fill("Duración medida con cronómetro.");
+  await dialog.getByRole("button", { name: "Guardar corrección" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("No se pudo guardar la sesión. Tus datos siguen en el formulario.");
+  await dialog.getByRole("button", { name: "Reintentar" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("Otra persona del equipo corrigió esta sesión mientras editabas.");
+  await expect(dialog.getByLabel("Duración real (min)")).toHaveValue("32");
+  await expect(dialog.getByLabel("Motivo de la corrección")).toHaveValue("Duración medida con cronómetro.");
+  await expect(dialog.getByRole("region", { name: "Registrado por el equipo" })).toContainText("30 min");
+  await dialog.getByRole("button", { name: "Guardar corrección" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(posts[0].key).toBe(posts[1].key);
+  expect(posts[2].key).not.toBe(posts[1].key);
+  expect(posts[1].body).toMatchObject({ durationMinutes: 32, expectedRevision: 1, reason: "Duración medida con cronómetro.", symptoms: ["mareo"], exerciseIds: ["walk-30"] });
+  expect(posts[2].body).toMatchObject({ expectedRevision: 2 });
+  await expect(card).toContainText("32 min");
+  await expect(card).toContainText("Corregida · revisión 3");
+});
+
+test("muestra sesiones en inglés sin acciones de escritura y explica un día sin ejercicio prescrito", async ({ page }) => {
+  await mockProfile360Http(page, { english: true, permissions: ["Patients.View", "Program.Profile360View", "Program.ExerciseSessionView"] });
+  await page.route(`${api}?*`, route => route.fulfill({ json: { events: [], page: 1, hasNext: false } }));
+  await page.route(`${sessionsApi}**`, route => {
+    expect(route.request().method()).toBe("GET");
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/sessions/day")) return route.fulfill({ json: { ...sessionDay(12, staffSession, [staffSession]), exercise: null } });
+    return route.fulfill({ json: { items: [staffSession], page: 1, hasNext: false } });
+  });
+  await page.goto(timeline);
+  const section = page.getByRole("region", { name: "Team exercise sessions" });
+  await expect(section.getByRole("button", { name: "Record session" })).toHaveCount(0);
+  const card = section.getByRole("listitem").filter({ hasText: "Day 12" });
+  await expect(card).toContainText("Dizziness");
+  await card.getByRole("button", { name: "View" }).click();
+  const dialog = page.getByRole("dialog", { name: "Session for day 12" });
+  await expect(dialog.getByText("No exercise session was prescribed for this day.")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Correct session" })).toHaveCount(0);
+});
+
+test("no consulta ni muestra sesiones del equipo sin el permiso dedicado", async ({ page }) => {
+  await mockProfile360Http(page, { permissions: ["Patients.View", "Program.Profile360View", "Program.ExerciseSessionManage"] });
+  await page.route(`${api}?*`, route => route.fulfill({ json: { events: [example], page: 1, hasNext: false } }));
+  let requested = false;
+  await page.route(`${sessionsApi}**`, route => { requested = true; return route.abort(); });
+  await page.goto(timeline);
+  await expect(page.getByText(example.messageEs)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Sesiones de ejercicio del equipo" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Registrar sesión" })).toHaveCount(0);
+  expect(requested).toBe(false);
+});
