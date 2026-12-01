@@ -18,7 +18,6 @@ export function BrandLockup({ className }: { className?: string }) {
         alt=""
         width={36}
         height={36}
-        priority
         unoptimized
         className="size-9 shrink-0"
       />

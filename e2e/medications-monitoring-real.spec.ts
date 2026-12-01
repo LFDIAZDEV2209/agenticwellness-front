@@ -30,7 +30,7 @@ async function staffLogin(p: Page, role = "manager") {
   await p.goto(erp + "/login");
   await p.locator("#email").fill(f.accounts[role].login);
   await p.locator("#password").fill(f.accounts[role].password);
-  await p.getByRole("slider", { name: "Comencemos", exact: true }).press("End");
+  await p.getByRole("button", { name: "Comencemos", exact: true }).click();
   await expect(p).toHaveURL(/\/dashboard/);
 }
 async function patientLogin(p: Page) {

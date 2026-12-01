@@ -1,263 +1,216 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/**
- * Identidad Agentic Wellness del login (openspec agentic-erp-login-brand).
- * Autocontenido: la red de autenticación se simula con `page.route`, así que
- * no requiere el stack local; valida marca, metadata, iconos, motion, i18n,
- * responsive, teclado y estados del formulario sin credenciales reales.
- */
+const base = "/brand/perla-iris";
+const submit = (page: Page) => page.getByRole("button", { name: "Comencemos" });
+const loginRoute = "**/api/auth/login";
 
-const LEGACY_ASSET = /LogoIndividual|LogoConLetras|unsplash/i;
+async function fillLogin(page: Page) {
+  await page.locator("#email").fill("nadie@example.com");
+  await page.locator("#password").fill("prueba-qa");
+}
 
-async function mockAuth(page: Page, { loginDelayMs = 0 } = {}) {
-  await page.route("**/api/auth/refresh", (route) =>
-    route.fulfill({ status: 401, contentType: "application/json", body: "{}" }),
-  );
-  await page.route("**/api/auth/login", async (route) => {
-    if (loginDelayMs)
-      await new Promise((resolve) => setTimeout(resolve, loginDelayMs));
-    await route.fulfill({
-      status: 401,
-      contentType: "application/json",
-      body: JSON.stringify({ message: "Credenciales inválidas" }),
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/auth/refresh", (route) => route.fulfill({ status: 401, json: {} }));
+});
+
+test("publica el héroe canónico, favicon, apple icon, manifest y noindex", async ({ page, request }) => {
+  const problems: string[] = [];
+  const images: string[] = [];
+  page.on("pageerror", (error) => problems.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error" && !/401/.test(message.text())) problems.push(message.text());
+  });
+  page.on("request", (request) => {
+    if (request.resourceType() === "image") images.push(request.url());
+  });
+  page.on("requestfailed", (request) => problems.push(request.url()));
+  page.on("response", (response) => {
+    if (response.status() >= 400 && !(response.status() === 401 && response.url().endsWith("/api/auth/refresh"))) {
+      problems.push(`${response.status()} ${response.url()}`);
+    }
+  });
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Inicia sesión");
+  await expect(page.locator(".presence-layers")).toHaveAttribute("data-ready", "true");
+  await expect(page.locator(".presence-orb-base img")).toHaveAttribute("fetchpriority", "high");
+  expect(await page.locator(".presence-orb-base img").evaluate((image: HTMLImageElement) => image.currentSrc))
+    .toMatch(/\/brand\/perla-iris\/hero-(800|1400)\.webp$/);
+  await expect(page.locator(".presence-layers img[loading=lazy]")).toHaveCount(7);
+  await expect(page.locator("canvas, animate, [role=slider]")).toHaveCount(0);
+  expect(images.filter((url) => !url.startsWith(new URL(page.url()).origin) || /LogoIndividual|LogoConLetras|unsplash/i.test(url))).toEqual([]);
+  expect(problems).toEqual([]);
+
+  await expect(page).toHaveTitle("Agentic Wellness IA · ERP");
+  for (const selector of ['link[rel=icon][href*="favicon.ico"]', 'link[rel=icon][type="image/svg+xml"]',
+    'link[rel=apple-touch-icon]', 'link[rel=manifest]']) await expect(page.locator(selector)).toHaveCount(1);
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute("content", /noindex/);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveCount(2);
+  const manifest = await request.get("/manifest.webmanifest");
+  expect(manifest.ok()).toBeTruthy();
+  expect((await manifest.json()).icons).toMatchObject([
+    { src: `${base}/icon-192.png`, sizes: "192x192", purpose: "any" },
+    { src: `${base}/icon-512.png`, sizes: "512x512", purpose: "any" },
+    { src: `${base}/maskable-512.png`, sizes: "512x512", purpose: "maskable" },
+  ]);
+  const ico = await (await request.get("/favicon.ico")).body();
+  expect([...ico.subarray(0, 6)]).toEqual([0, 0, 1, 0, 3, 0]);
+  for (const url of ["/icon.svg", "/apple-icon.png", `${base}/maskable-512.png`]) {
+    expect((await request.get(url)).ok(), url).toBeTruthy();
+  }
+  expect(await (await request.get("/robots.txt")).text()).toMatch(/Disallow: \/\s*$/m);
+});
+
+for (const trigger of ["click", "Enter"] as const) {
+  test(`${trigger} envía una sola solicitud, presenta busy y recupera un error`, async ({ page }) => {
+    let requests = 0;
+    let payload: unknown;
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(loginRoute, async (route) => {
+      requests++;
+      payload = route.request().postDataJSON();
+      await held;
+      await route.fulfill({ status: 401, json: { message: "Credenciales inválidas" } });
     });
+    try {
+      await page.goto("/login");
+      await fillLogin(page);
+      const button = submit(page);
+      await expect(page.locator('form button[type="submit"]')).toHaveCount(1);
+      await expect(page.locator("form")).toHaveAttribute("method", "post");
+      if (trigger === "click") await button.click();
+      else await page.locator("#password").press("Enter");
+      await expect(page.getByRole("button", { name: "Verificando credenciales..." })).toBeDisabled();
+      await expect(page.locator("form")).toHaveAttribute("aria-busy", "true");
+      await expect(page.locator(".presence-login")).toHaveAttribute("data-state", "busy");
+      await expect(page.locator('[data-layer="eyes-half"]')).toHaveCSS("opacity", "1");
+      await page.locator("form").evaluate((form: HTMLFormElement) => form.requestSubmit());
+      await page.keyboard.press("Enter");
+      await expect.poll(() => requests).toBe(1);
+      expect(payload).toMatchObject({ email: "nadie@example.com", password: "prueba-qa", rememberMe: true });
+      release();
+      await expect(page.getByRole("main").getByRole("alert")).toHaveText("Credenciales inválidas");
+      await expect(page.locator(".presence-login")).toHaveAttribute("data-state", "error");
+      await expect(submit(page)).toBeEnabled();
+      await expect(page).toHaveURL(/\/login$/);
+      expect(requests).toBe(1);
+    } finally {
+      release();
+    }
   });
 }
 
-test.describe("login: identidad Agentic Wellness", () => {
-  test.beforeEach(async ({ page, context }) => {
-    await context.clearCookies();
-    await mockAuth(page);
+test("login exitoso sigue redirigiendo al dashboard", async ({ page }) => {
+  const session = { accessToken: "token-qa", tokenType: "Bearer", expiresIn: 3600 };
+  let signedIn = false;
+  await page.route("**/api/auth/refresh", (route) => signedIn
+    ? route.fulfill({ json: session })
+    : route.fallback());
+  await page.route("**/api/v1/**", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/auth/me/preferences", (route) => route.fulfill({ json: { lang: "es", accentColor: null } }));
+  await page.route(loginRoute, (route) => {
+    signedIn = true;
+    return route.fulfill({ json: session });
   });
+  await page.route("**/api/auth/me", (route) => route.fulfill({
+    json: { id: "qa", email: "nadie@example.com", firstName: "QA", lastName: "Local", roles: ["Admin"], permissions: [] },
+  }));
+  await page.goto("/login");
+  await fillLogin(page);
+  await submit(page).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+});
 
-  test("no carga activos heredados ni imágenes externas", async ({ page }) => {
-    const requested: string[] = [];
-    page.on("request", (request) => requested.push(request.url()));
-    await page.goto("/login");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await page.waitForLoadState("networkidle");
+test("muestra el aviso de expiración y lo localiza, sin recuperación ficticia", async ({ page }) => {
+  await page.goto("/login?expired=1");
+  const alert = page.getByRole("main").getByRole("alert");
+  await expect(alert).toContainText("Tu sesión expiró");
+  await page.getByRole("button", { name: "Cambiar idioma a English" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sign in");
+  await expect(alert).toContainText("Your session");
+  await expect(page.getByText("Agentic Wellness AI", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
+  await expect(page.locator(".presence-welcome")).toContainText("Welcome back.");
+  await expect(page.getByRole("link", { name: /olvidaste|forgot/i })).toHaveCount(0);
+});
 
-    expect(requested.filter((url) => LEGACY_ASSET.test(url))).toEqual([]);
-    const origin = new URL(page.url()).origin;
-    const externalImages = requested.filter(
-      (url) =>
-        /\.(png|jpe?g|webp|avif|svg)(\?|$)/i.test(url) &&
-        !url.startsWith(origin),
-    );
-    expect(externalImages).toEqual([]);
-    await expect(
-      page.locator('img[src*="/brand/agentic-wellness-symbol.svg"]'),
-    ).toHaveCount(1);
-  });
-
-  test("el head declara iconos, manifest, theme-color y noindex", async ({
-    page,
-  }) => {
-    await page.goto("/login");
-    await expect(
-      page.locator('link[rel="icon"][href*="favicon.ico"]'),
-    ).toHaveCount(1);
-    await expect(
-      page.locator('link[rel="icon"][type="image/svg+xml"]'),
-    ).toHaveCount(1);
-    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
-    await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);
-    await expect(page.locator('meta[name="theme-color"]')).toHaveCount(2);
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-      "content",
-      /noindex/,
-    );
-    await expect(page).toHaveTitle("Agentic Wellness IA · ERP");
-  });
-
-  test("favicon, manifest y robots responden con contenido válido", async ({
-    request,
-  }) => {
-    const ico = await request.get("/favicon.ico");
-    expect(ico.status()).toBe(200);
-    const bytes = await ico.body();
-    expect([...bytes.subarray(0, 4)]).toEqual([0, 0, 1, 0]);
-    expect(bytes.readUInt16LE(4)).toBe(3);
-
-    const manifest = await request.get("/manifest.webmanifest");
-    expect(manifest.status()).toBe(200);
-    const json = await manifest.json();
-    expect(json.name).toBe("Agentic Wellness · ERP");
-    expect(json.icons.map((icon: { sizes: string }) => icon.sizes)).toEqual(
-      expect.arrayContaining(["192x192", "512x512"]),
-    );
-
-    const robots = await request.get("/robots.txt");
-    expect(await robots.text()).toMatch(/Disallow: \/\s*$/m);
-
-    for (const path of [
-      "/icon.svg",
-      "/apple-icon.png",
-      "/brand/icon-192.png",
-    ]) {
-      expect((await request.get(path)).status(), path).toBe(200);
-    }
-  });
-
-  test("sin claims inventados ni animación SMIL", async ({ page }) => {
-    await page.goto("/login");
-    const text = await page.locator("body").innerText();
-    expect(text).not.toMatch(
-      /extremo a extremo|end-to-end|12\.8K|99\.8%|Agentes IA activos/i,
-    );
-    await expect(page.getByText("Conexión cifrada (TLS)")).toBeVisible();
-    await expect(page.locator("animate, animateTransform")).toHaveCount(0);
-  });
-
-  test("con movimiento reducido no hay animaciones y todo es visible", async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/login");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    const state = await page.evaluate(() => ({
-      running: document.getAnimations().filter((a) => a.playState === "running")
-        .length,
-      hidden: [...document.querySelectorAll(".aw-rise")].filter(
-        (el) => getComputedStyle(el).opacity !== "1",
-      ).length,
-    }));
-    expect(state).toEqual({ running: 0, hidden: 0 });
-  });
-
-  test("la entrada animada es finita (sin bucles)", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/login");
-    const timings = await page.evaluate(() =>
-      document.getAnimations().map((a) => a.effect?.getTiming().iterations),
-    );
-    expect(timings.every((iterations) => iterations === 1)).toBe(true);
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            document.getAnimations().filter((a) => a.playState === "running")
-              .length,
-        ),
-      )
-      .toBe(0);
-  });
-
-  test("cambiar a inglés traduce el login y la marca", async ({ page }) => {
-    await page.goto("/login");
-    await page
-      .getByRole("button", { name: "Cambiar idioma a English" })
-      .click();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      /Sign in\s*to your clinical console/,
-    );
-    await expect(page.locator("#email")).toHaveAttribute(
-      "placeholder",
-      "name@clinic.com",
-    );
-    await expect(page.getByText("Remember me", { exact: true })).toBeVisible();
-    await expect(page.getByText("Encrypted connection (TLS)")).toBeVisible();
-    await expect(
-      page.getByText("Agentic Wellness AI", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("slider", { name: "Get started" }),
-    ).toBeVisible();
-  });
-
-  for (const width of [320, 390, 768, 1440]) {
-    test(`sin desborde horizontal y controles ≥ 44 px a ${width}px`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto("/login");
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      const layout = await page.evaluate(() => ({
-        overflow: document.documentElement.scrollWidth - window.innerWidth,
-        email: document.querySelector("#email")!.getBoundingClientRect().height,
-        password: document.querySelector("#password")!.getBoundingClientRect()
-          .height,
-        cta: document
-          .querySelector('[role="presentation"]')!
-          .getBoundingClientRect().height,
-      }));
-      expect(layout.overflow).toBe(0);
-      expect(layout.email).toBeGreaterThanOrEqual(44);
-      expect(layout.password).toBeGreaterThanOrEqual(44);
-      expect(layout.cta).toBeGreaterThanOrEqual(44);
-      // El panel de marca solo existe visualmente desde lg (1024 px).
-      await expect(page.locator("#login-brand-statement")).toBeVisible({
-        visible: width >= 1024,
-      });
-    });
+test("demo rellena los campos solo en desarrollo", async ({ page }) => {
+  await page.goto("/login");
+  const demo = page.locator(".presence-demo");
+  if (process.env.E2E_LOGIN_PRODUCTION === "1") {
+    await expect(demo).toHaveCount(0);
+    return;
   }
+  await expect(demo).toContainText("Credenciales de demostración");
+  await demo.getByRole("button").first().click();
+  await expect(page.locator("#email")).not.toHaveValue("");
+  await expect(page.locator("#password")).not.toHaveValue("");
+});
 
-  test("orden de tabulación y foco visible en el CTA completo", async ({
-    page,
-  }) => {
-    await page.goto("/login");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await page.locator("body").click({ position: { x: 2, y: 2 } });
-    const order: string[] = [];
-    for (let i = 0; i < 6; i++) {
-      await page.keyboard.press("Tab");
-      order.push(
-        await page.evaluate(() => {
-          const el = document.activeElement as HTMLElement;
-          return (
-            el.getAttribute("role") ||
-            el.id ||
-            el.getAttribute("aria-label") ||
-            el.tagName
-          );
-        }),
-      );
-    }
-    expect(order).toEqual([
-      "Cambiar idioma a English",
-      "email",
-      "password",
-      "Mostrar contraseña",
-      "checkbox",
-      "slider",
-    ]);
-    const outline = await page
-      .locator('[role="presentation"]')
-      .evaluate((el) => getComputedStyle(el).outlineStyle);
-    expect(outline).toBe("solid");
+test("cambios en reduced motion retiran y restauran las capas", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const requested: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/expressions/")) requested.push(request.url());
   });
+  await page.goto("/login");
+  await expect(page.locator(".presence-orb-base")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".presence-layers")).toHaveCount(0);
+  expect(requested).toEqual([]);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 
-  test("Enter desde un campo envía, muestra busy y luego el error", async ({
-    page,
-  }) => {
-    await page.unroute("**/api/auth/login");
-    await mockAuth(page, { loginDelayMs: 1500 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(page.locator(".presence-layers")).toHaveAttribute("data-ready", "true");
+  await page.locator("#email").focus();
+  await expect(page.locator('[data-layer="eyes-gaze"]')).toHaveCSS("opacity", "1");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".presence-layers")).toHaveCount(0);
+  await expect(page.locator(".presence-orb-base")).toHaveCSS("opacity", "1");
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
+
+test("si falta una expresión, el héroe completo sigue visible y estático", async ({ page }) => {
+  await page.route("**/expressions/eyes-gaze.webp", (route) => route.abort());
+  await page.goto("/login");
+  await expect(page.locator("[data-expression-fallback]")).toBeAttached();
+  await expect(page.locator(".presence-orb-base")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".presence-orb-frame")).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".presence-orb-base img")).toBeVisible();
+  await expect(submit(page)).toBeEnabled();
+});
+
+for (const width of [320, 390, 768, 1440, 1920]) {
+  test(`composición y campos de 48 px a ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
     await page.goto("/login");
-    await page.locator("#email").fill("nadie@example.com");
-    await page.locator("#password").fill("ClaveIncorrecta123!");
-    await page.locator("#password").press("Enter");
-    await expect(page.locator("#email")).toBeDisabled();
-    await expect(page.getByText("Verificando credenciales...")).toBeVisible();
-    await expect(page.locator("form [role=alert]")).toContainText(
-      "Credenciales inválidas",
-    );
-    await expect(page).toHaveURL(/\/login/);
-    await expect(page.locator("#email")).toBeEnabled();
-  });
-
-  test("sesión expirada muestra el aviso con contraste legible", async ({
-    page,
-  }) => {
-    await page.goto("/login?expired=1");
-    const alert = page
-      .getByRole("alert")
-      .filter({ hasText: "Tu sesión expiró" });
-    await expect(alert).toBeVisible();
-    const colors = await alert.evaluate((el) => {
-      const s = getComputedStyle(el);
-      return { color: s.color, background: s.backgroundColor };
+    const measured = await page.evaluate(() => {
+      const bounds = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().toJSON();
+      return {
+        orb: bounds(".presence-orb"), card: bounds(".presence-card-shell"),
+        email: bounds("#email"), password: bounds("#password"), button: bounds("button[type=submit]"),
+        overflow: document.documentElement.scrollWidth - innerWidth,
+      };
     });
-    expect(colors.color).not.toBe(colors.background);
-    expect(colors.color).not.toBe("rgb(255, 255, 255)");
+    expect(measured.overflow).toBe(0);
+    expect(measured.email.height).toBe(48);
+    expect(measured.password.height).toBe(48);
+    expect(measured.button.height).toBeGreaterThanOrEqual(48);
+    if (width >= 1024) expect(measured.orb.right).toBeLessThan(measured.card.left);
+    else expect(measured.orb.top).toBeLessThan(measured.card.top);
+    if (width === 390) expect(measured.button.bottom).toBeLessThanOrEqual(844);
   });
+}
+
+test("foco y orden de teclado", async ({ page }) => {
+  await page.goto("/login");
+  for (const target of [
+    page.getByRole("button", { name: "Cambiar idioma a English" }),
+    page.locator("#email"), page.locator("#password"),
+    page.getByRole("button", { name: "Mostrar contraseña" }),
+    page.getByRole("checkbox", { name: "Recordar sesión" }), submit(page),
+  ]) {
+    await page.keyboard.press("Tab");
+    await expect(target).toBeFocused();
+    await expect(target).toHaveCSS("outline-style", "solid");
+  }
 });

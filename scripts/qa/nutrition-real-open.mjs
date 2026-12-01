@@ -34,7 +34,7 @@ try {
     await page.goto(origin.origin + "/login");
     await page.locator("#email").fill(account.login);
     await page.locator("#password").fill(readQaPassword(account.credentialTarget));
-    await page.getByRole("slider", { name: "Comencemos", exact: true }).press("End");
+    await page.getByRole("button", { name: "Comencemos", exact: true }).click();
     stage = "erp-navigation";
     await page.waitForURL(/\/dashboard/);
     await page.goto(`${origin.origin}/nutrition/${fixture.patientId}?prescriptionId=${fixture.sourcePrescriptionId}&tab=registros`);

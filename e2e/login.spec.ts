@@ -16,7 +16,6 @@ test.describe("login", () => {
     }
 
     await demoButton.click();
-    // Confirmación con la alternativa de teclado del slider.
     await confirmLogin(page);
   });
 
@@ -32,8 +31,7 @@ test.describe("login", () => {
     await page.goto("/login");
     await page.locator("#email").fill("nadie@coppaddresd.com");
     await page.locator("#password").fill("ClaveIncorrecta123!");
-    await page.getByRole("slider", { name: "Comencemos" }).focus();
-    await page.getByRole("slider", { name: "Comencemos" }).press("End");
+    await page.getByRole("button", { name: "Comencemos", exact: true }).click();
 
     await expect(
       page.locator('[role="alert"]').filter({ hasText: /Credenciales/ }),

@@ -18,7 +18,7 @@ test("ERP edits a prescription, the open app records and corrects it, and ERP up
     await Promise.all([staff.goto(erp + "/login"), patient.goto(app)]);
     await staff.locator("#email").fill(fixture.accounts.manager.login);
     await staff.locator("#password").fill(fixture.accounts.manager.password);
-    await staff.getByRole("slider", { name: "Comencemos", exact: true }).press("End");
+    await staff.getByRole("button", { name: "Comencemos", exact: true }).click();
     await expect(staff).toHaveURL(/\/dashboard/);
     await patient.locator("#login-id input").fill(fixture.accounts.patient.documentNumber);
     await patient.locator("#login-password input").fill(fixture.accounts.patient.password);
@@ -132,7 +132,7 @@ test("an interval prescription supports durable snoozes and opted-in WhatsApp re
     await Promise.all([staff.goto(erp + "/login"), patient.goto(app)]);
     await staff.locator("#email").fill(fixture.accounts.manager.login);
     await staff.locator("#password").fill(fixture.accounts.manager.password);
-    await staff.getByRole("slider", { name: "Comencemos", exact: true }).press("End");
+    await staff.getByRole("button", { name: "Comencemos", exact: true }).click();
     await expect(staff).toHaveURL(/\/dashboard/);
     await patient.locator("#login-id input").fill(fixture.accounts.patient.documentNumber);
     await patient.locator("#login-password input").fill(fixture.accounts.patient.password);

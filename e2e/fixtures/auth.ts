@@ -1,15 +1,9 @@
 import { expect, type Page } from "@playwright/test";
 import { loadFixtures } from "./e2e-data";
 
-/**
- * Confirma el login con la alternativa de teclado del slider
- * (`SlideToConfirm`: el thumb enfocable acepta End/Enter). Enter dentro de los
- * inputs también envía (botón submit oculto), pero el slider es el gatillo visible.
- */
+/** Envía el formulario visible y espera la redirección del login. */
 export async function confirmLogin(page: Page): Promise<void> {
-  const slider = page.getByRole("slider", { name: "Comencemos" });
-  await slider.focus();
-  await slider.press("End");
+  await page.getByRole("button", { name: "Comencemos", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard/);
 }
 
