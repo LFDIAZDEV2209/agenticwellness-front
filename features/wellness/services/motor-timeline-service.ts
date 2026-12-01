@@ -26,6 +26,20 @@ interface TimelinePage {
 
 const endpoint = (id: string) => `${env.apiUrl}/api/v1/program/erp/patients/${encodeURIComponent(id)}/motor-timeline`;
 
+export type FollowUpKind = "note" | "contact" | "adherence" | "progress";
+export type FollowUpInput = { kind: FollowUpKind; text: string; channel?: string; outcome?: string };
+type FollowUp = FollowUpInput & { id: string; createdAt: string };
+type FollowUpPage = { items: FollowUp[]; page: number; hasNext: boolean };
+
+export const readMotorFollowUps = (id: string, page: number, signal: AbortSignal) =>
+  apiFetch<FollowUpPage>(`${endpoint(id)}/follow-ups?page=${page}`, { cache: "no-store", signal });
+
+export const createMotorFollowUp = (id: string, input: FollowUpInput, key: string, signal: AbortSignal) =>
+  apiFetch<FollowUp>(`${endpoint(id)}/follow-ups`, {
+    method: "POST", cache: "no-store", signal, headers: { "Idempotency-Key": key },
+    body: JSON.stringify(input),
+  });
+
 function queryFor(filters: MotorEventFilter) {
   return new URLSearchParams(Object.entries(filters).filter(([, value]) => Boolean(value)));
 }

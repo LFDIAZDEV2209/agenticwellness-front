@@ -11,6 +11,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { useAppContext } from "@/providers/context-provider";
 import { useI18n, useT } from "@/providers/i18n-provider";
 import { exportMotorTimeline, readMotorTimeline, type MotorEventFilter } from "../services/motor-timeline-service";
+import { MotorFollowUps } from "./motor-follow-ups";
 
 const startFilters: MotorEventFilter = { from: "", to: "", kind: "" };
 const profilePath = (patientId: string) => `/patients/${encodeURIComponent(patientId)}/360`;
@@ -38,7 +39,8 @@ export function MotorTimeline({ patientId }: { patientId: string }) {
       <h1 className="font-heading text-2xl font-semibold">{t("Bitácora del Motor 365")}</h1>
       <p className="text-sm text-muted-foreground">{t("Última versión registrada de cada decisión del motor. Las fechas corresponden al registro en UTC.")}</p>
     </header>
-    {mayView ? <TimelineContent key={`${patientId}:${user.id}:${activeClinicId ?? ""}`} patientId={patientId} mayExport={can("Program.Export")} />
+    {mayView ? <TimelineContent key={`${patientId}:${user.id}:${activeClinicId ?? ""}`} patientId={patientId} mayExport={can("Program.Export")}
+      mayReadFollowUps={can("Program.FollowUpView")} mayWriteFollowUps={can("Program.FollowUpManage")} />
       : loading || (user && contextLoading) ? <Pending /> : <Denied />}
   </section>;
 }
@@ -53,7 +55,9 @@ function Denied() {
   return <p role="alert" className="rounded-xl border p-4">{t("No tienes acceso a la bitácora de esta persona.")}</p>;
 }
 
-function TimelineContent({ patientId, mayExport }: { patientId: string; mayExport: boolean }) {
+function TimelineContent({ patientId, mayExport, mayReadFollowUps, mayWriteFollowUps }: {
+  patientId: string; mayExport: boolean; mayReadFollowUps: boolean; mayWriteFollowUps: boolean;
+}) {
   const t = useT();
   const { lang } = useI18n();
   const [selection, setSelection] = useState({ filters: startFilters, page: 1 });
@@ -164,6 +168,7 @@ function TimelineContent({ patientId, mayExport }: { patientId: string; mayExpor
         <span className="text-sm text-muted-foreground">{t("Página {page}", { page: String(data.page) })}</span>
         <Button variant="outline" className="min-h-11" disabled={!data.hasNext} onClick={() => setSelection({ ...selection, page: selection.page + 1 })}>{t("Página siguiente")}</Button>
       </nav>}
+      {mayReadFollowUps && <MotorFollowUps patientId={patientId} mayWrite={mayWriteFollowUps} />}
     </>}
   </>;
 }

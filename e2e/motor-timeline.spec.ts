@@ -99,3 +99,59 @@ test("distingue pausa y reanudación del ejercicio sin confundirlas con una fase
   await expect(page.getByRole("heading", { name: "Fin de pausa de ejercicio" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Cambio de fase" })).toHaveCount(0);
 });
+
+test("una profesional registra un seguimiento privado para su paciente, separado del CSV", async ({ page }) => {
+  await mockProfile360Http(page, { permissions: ["Patients.View", "Program.Profile360View", "Program.Export", "Program.FollowUpView", "Program.FollowUpManage"] });
+  await page.route(`${api}?*`, route => route.fulfill({ json: { events: [example], page: 1, hasNext: false } }));
+  const note = "Seguimiento sintético. La persona solicitó retomar el contacto el jueves.";
+  let saved = false;
+  const item = { id: "00000000-0000-4000-8000-000000000488", kind: "note", text: note, createdAt: "2026-11-27T15:00:00Z", channel: null, outcome: null };
+  await page.route(`${api}/follow-ups**`, route => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { items: saved ? [item] : [], page: 1, hasNext: false } });
+    expect(route.request().method()).toBe("POST");
+    expect(route.request().postDataJSON()).toMatchObject({ kind: "note", text: note });
+    expect(route.request().headers()["idempotency-key"]).toMatch(/^[a-f0-9-]{36}$/);
+    saved = true;
+    return route.fulfill({ status: 201, json: item });
+  });
+  await page.route(`${api}/export?*`, route => route.fulfill({ contentType: "text/csv; charset=utf-8", body: `"ID","Event"\n"${example.id}","ajuste"\n` }));
+  await page.goto(timeline);
+  await expect(page.getByText(example.messageEs)).toBeVisible();
+  await page.getByRole("button", { name: "Agregar seguimiento" }).click();
+  const dialog = page.getByRole("dialog", { name: "Agregar seguimiento" });
+  await expect(dialog.getByText("Interna. No es visible para la persona en la app ni se incluye en el CSV.")).toBeVisible();
+  await dialog.getByRole("textbox", { name: "Nota", exact: true }).fill(note);
+  await dialog.getByRole("button", { name: "Guardar seguimiento" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText(note, { exact: true })).toBeVisible();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Descargar CSV" }).click();
+  const download = await downloadPromise;
+  const csv = await readFile((await download.path())!, "utf8");
+  expect(csv).toContain(example.id);
+  expect(csv).not.toContain(note);
+});
+
+test("separa la lectura del seguimiento de la capacidad de escribir", async ({ page }) => {
+  await mockProfile360Http(page, { permissions: ["Patients.View", "Program.Profile360View", "Program.FollowUpView"] });
+  await page.route(`${api}?*`, route => route.fulfill({ json: { events: [example], page: 1, hasNext: false } }));
+  await page.route(`${api}/follow-ups**`, route => {
+    expect(route.request().method()).toBe("GET");
+    return route.fulfill({ json: { items: [{ id: "note-qa", kind: "note", text: "Nota privada sintética.", createdAt: "2026-11-27T15:00:00Z" }], page: 1, hasNext: false } });
+  });
+  await page.goto(timeline);
+  await expect(page.getByText("Nota privada sintética.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Agregar seguimiento" })).toHaveCount(0);
+});
+
+test("no consulta ni muestra seguimientos sin el permiso dedicado", async ({ page }) => {
+  await mockProfile360Http(page, { permissions: ["Patients.View", "Program.Profile360View", "Program.Export"] });
+  await page.route(`${api}?*`, route => route.fulfill({ json: { events: [example], page: 1, hasNext: false } }));
+  let requested = false;
+  await page.route(`${api}/follow-ups**`, route => { requested = true; return route.abort(); });
+  await page.goto(timeline);
+  await expect(page.getByText(example.messageEs)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Agregar seguimiento" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Seguimiento interno" })).toHaveCount(0);
+  expect(requested).toBe(false);
+});
