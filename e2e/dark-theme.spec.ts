@@ -53,7 +53,7 @@ async function capture(page: Page, name: string) {
   await page.screenshot({ path: `${dir}/${name}.png`, animations: "disabled" });
 }
 
-for (const legacy of ["navy", "#023467"]) {
+for (const legacy of ["navy", "#023467", "#4a3fd0"]) {
   test(`the legacy accent ${legacy} resolves to Iris before and after restoring preferences`, async ({ page }) => {
     await mockPlatformStyleHttp(page);
     await dark(page, legacy);

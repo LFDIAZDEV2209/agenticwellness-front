@@ -1,7 +1,7 @@
 /**
  * Paleta curada de colores de acento. Única fuente de verdad de la UI: el
  * El valor persistido (localStorage `copp-accent` + `auth.UserPreferences`)
- * sigue siendo un HEX. El slug navy y su antiguo HEX resuelven a Iris.
+ * sigue siendo un HEX. Los valores predeterminados anteriores resuelven a Iris.
  *
  * `foreground` define el color de texto sobre el acento (WCAG AA): "light"
  * para acentos oscuros, "dark" para acentos claros (ej. Ámbar).
@@ -17,8 +17,8 @@ export interface AccentColorOption {
   foreground: "light" | "dark";
 }
 
-export const DEFAULT_ACCENT = "#4A3FD0";
-export const LEGACY_NAVY_ACCENT = "#023467";
+export const DEFAULT_ACCENT = "#5052D4";
+export const LEGACY_DEFAULT_ACCENTS = ["#023467", "#4A3FD0"];
 export const ACCENT_STORAGE_KEY = "copp-accent";
 
 export const ACCENT_COLORS: AccentColorOption[] = [
@@ -40,10 +40,11 @@ export const PRIMARY_FOREGROUND_DARK = "#0B1420";
 
 export function normalizeAccent(value: string | null | undefined) {
   if (!value) return null;
-  if (value.toLowerCase() === "navy" || value === LEGACY_NAVY_ACCENT) {
+  const normalized = value.toUpperCase();
+  if (normalized === "NAVY" || LEGACY_DEFAULT_ACCENTS.includes(normalized)) {
     return DEFAULT_ACCENT;
   }
-  return /^#[0-9a-f]{6}$/i.test(value) ? value.toUpperCase() : null;
+  return /^#[0-9A-F]{6}$/.test(normalized) ? normalized : null;
 }
 
 /** Acentuado activo desde su hex (null si el hex no está en la paleta). */
