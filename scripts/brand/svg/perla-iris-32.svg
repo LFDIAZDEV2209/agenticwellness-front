@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- glifo óptico para 24-32 px. Esfera mayor, anillo ≥ 1 px a 32 px, ojos gruesos, sin especular fino. -->
+  <defs>
+    <radialGradient id="sb" cx="34%" cy="26%" r="80%">
+      <stop offset="0" stop-color="#d9cdfd"/>
+      <stop offset=".29" stop-color="#785fda"/>
+      <stop offset=".72" stop-color="#4536cf"/>
+      <stop offset="1" stop-color="#4846a4"/>
+    </radialGradient>
+    <linearGradient id="sr" x1="2" y1="42" x2="62" y2="22" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ba48cc"/>
+      <stop offset=".5" stop-color="#6360dc"/>
+      <stop offset="1" stop-color="#249bb6"/>
+    </linearGradient>
+    <clipPath id="sf"><rect x="0" y="34" width="64" height="30"/></clipPath>
+  </defs>
+  <g transform="rotate(-14 32 34)"><ellipse cx="32" cy="34" rx="29" ry="8.4" stroke="#3b2f9c" stroke-width="4.4"/></g>
+  <circle cx="32" cy="30" r="21" fill="url(#sb)"/>
+  <path d="M22.4 31q3.4-4.4 6.8 0M34.8 31q3.4-4.4 6.8 0" stroke="#f4fdff" stroke-width="4.2" stroke-linecap="round"/>
+  <g transform="rotate(-14 32 34)"><ellipse cx="32" cy="34" rx="29" ry="8.4" stroke="url(#sr)" stroke-width="4.6" clip-path="url(#sf)"/></g>
+</svg>
