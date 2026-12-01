@@ -118,7 +118,7 @@ export function Topbar({ onMenuClick, mobileOpen }: TopbarProps) {
                 </Link>
               ) : (
                 <span
-                  className={cn("truncate font-semibold", "text-foreground")}
+                  className="truncate font-semibold text-primary-strong"
                 >
                   {breadcrumbOverride && i === resolvedSegments.length - 1
                     ? segment.label

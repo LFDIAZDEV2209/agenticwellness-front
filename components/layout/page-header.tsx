@@ -28,7 +28,7 @@ export function PageHeader({
       data-slot="page-header"
       data-layout={layout}
       className={cn(
-        "flex min-w-0 flex-wrap items-center gap-4 rounded-2xl border border-border bg-card px-5 py-4 text-card-foreground shadow-xs",
+        "flex min-w-0 flex-wrap items-center gap-4 rounded-2xl border border-border bg-card bg-linear-to-r from-primary-soft/70 to-card px-5 py-4 text-card-foreground shadow-xs",
         className,
       )}
     >
@@ -41,7 +41,7 @@ export function PageHeader({
         </span>
       )}
       <div className="flex min-w-0 basis-40 flex-1 flex-col gap-1">
-        <h1 className="font-heading text-2xl leading-tight font-bold tracking-tight [overflow-wrap:anywhere]">
+        <h1 className="font-heading text-2xl leading-tight font-bold tracking-tight text-primary-strong [overflow-wrap:anywhere]">
           {title}
         </h1>
         <p className="text-sm leading-5 text-muted-foreground">{description}</p>

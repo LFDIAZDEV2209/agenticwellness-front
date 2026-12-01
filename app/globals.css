@@ -101,10 +101,11 @@
   --aw-line-strong: #837da6;
   --aw-ink: #1c1a3a;
   --aw-muted: #5d5a7a;
-  --aw-iris-base: #4a3fd0;
+  --aw-iris-base: #5052d4;
+  --aw-iris-violet: #6650d8;
   --aw-iris: var(--aw-iris-base);
-  --aw-iris-ink: #3a2fae;
-  --aw-iris-soft: #ecebfd;
+  --aw-iris-ink: #4632a8;
+  --aw-iris-soft: #ebe5ff;
   --aw-iris-chart: #6a5ff0;
   --aw-vital: #0b7f86;
   --aw-primary: var(--aw-iris-base);
@@ -113,7 +114,10 @@
   --aw-on-action: #ffffff;
   --aw-action-outline: transparent;
   --aw-action-hover: color-mix(in srgb, var(--aw-action) 92%, black);
-  --aw-action-gradient: linear-gradient(135deg, var(--aw-primary), #392fb0);
+  --aw-action-gradient: linear-gradient(135deg, var(--aw-iris-violet), var(--aw-primary));
+  --aw-button-fill: var(--aw-action-gradient);
+  --aw-button-fill-hover: linear-gradient(135deg,
+    color-mix(in srgb, var(--aw-iris-violet) 92%, black), var(--aw-action-hover));
 
   /* Colores históricos usados por gráficos y superficies especializadas. */
   --brand-navy: #142855;
@@ -207,14 +211,15 @@
   --aw-line-strong: #837fb2;
   --aw-ink: #ecebf8;
   --aw-muted: #a7a4c6;
-  --aw-iris: #a99ff8;
-  --aw-iris-ink: #ecebf8;
-  --aw-iris-soft: #2a2560;
+  --aw-iris: #b9aafa;
+  --aw-iris-ink: #e8dfff;
+  --aw-iris-soft: #342859;
   --aw-iris-chart: #8c82f6;
   --aw-vital: #5ad8d0;
-  --aw-primary: #5f54e5;
+  --aw-primary: #5355d6;
+  --aw-action-outline: #8c82f6;
   --aw-action-hover: color-mix(in srgb, var(--aw-action) 94%, white);
-  --aw-action-gradient: linear-gradient(135deg, var(--aw-primary), #6960ec);
+  --aw-button-fill-hover: linear-gradient(135deg, #6c55dc, var(--aw-action-hover));
 
   --primary-foreground: #0e0d1f;
   --primary-strong: var(--aw-iris);
@@ -271,11 +276,25 @@
   --aw-on-action: var(--accent-action-foreground, #ffffff);
   --aw-action-outline: var(--aw-focus);
   --aw-action-hover: var(--aw-action);
+  --aw-button-fill: none;
+  --aw-button-fill-hover: none;
   --aw-focus: color-mix(in srgb, var(--accent-color) 72%, black);
   --primary: var(--accent-color);
   --primary-soft: color-mix(in srgb, var(--accent-color) 12%, var(--aw-surface));
   --primary-soft-foreground: color-mix(in srgb, var(--accent-color) 50%, black);
   --primary-strong: var(--primary-soft-foreground);
+}
+
+@layer utilities {
+  .bg-aw-action:where(:not(:disabled, [aria-disabled="true"], [data-disabled])) {
+    background-image: var(--aw-button-fill);
+  }
+
+  @media (hover: hover) {
+    .bg-aw-action:where(:hover:not(:disabled, [aria-disabled="true"], [data-disabled])) {
+      background-image: var(--aw-button-fill-hover);
+    }
+  }
 }
 
 .dark[data-custom-accent] {

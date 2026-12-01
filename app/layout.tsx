@@ -11,7 +11,7 @@ import {
   ACCENT_COLORS,
   ACCENT_STORAGE_KEY,
   DEFAULT_ACCENT,
-  LEGACY_NAVY_ACCENT,
+  LEGACY_DEFAULT_ACCENTS,
   PRIMARY_FOREGROUND_DARK,
   PRIMARY_FOREGROUND_LIGHT,
 } from "@/lib/config/accent-colors";
@@ -197,7 +197,7 @@ export default async function RootLayout({
     var v = localStorage.getItem(${JSON.stringify(ACCENT_STORAGE_KEY)});
     if (v && /^#[0-9a-fA-F]{6}$/.test(v)) {
       v = v.toUpperCase();
-      if (v === ${JSON.stringify(LEGACY_NAVY_ACCENT)} || v === ${JSON.stringify(DEFAULT_ACCENT)}) return;
+      if (${JSON.stringify([DEFAULT_ACCENT, ...LEGACY_DEFAULT_ACCENTS])}.includes(v)) return;
       var root = document.documentElement;
       root.setAttribute("data-custom-accent", "");
       var s = root.style;
