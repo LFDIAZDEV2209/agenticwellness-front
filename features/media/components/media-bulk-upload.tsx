@@ -346,7 +346,7 @@ export function MediaBulkUpload({
                         </span>
                         {busyKey === row.key && row.progress !== null && (
                           <progress
-                            className="mt-2 h-2 w-full accent-primary"
+                            className="mt-2 h-2 w-full accent-aw-vital"
                             value={row.progress}
                             max={100}
                             aria-label={t("Subida de {name}", {

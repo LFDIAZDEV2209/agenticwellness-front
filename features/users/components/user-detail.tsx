@@ -542,19 +542,19 @@ export function UserDetail({ userId }: UserDetailProps) {
           variant="primary"
           actions={
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md bg-white/15 px-2 py-1 text-[10.5px] font-semibold text-white">
+              <span className="rounded-md bg-muted px-2 py-1 text-[10.5px] font-semibold text-foreground">
                 {inheritedCount} {t("heredados")}
               </span>
-              <span className="rounded-md bg-white/15 px-2 py-1 text-[10.5px] font-semibold text-white">
+              <span className="rounded-md bg-muted px-2 py-1 text-[10.5px] font-semibold text-foreground">
                 {directCount} {t("directos")}
               </span>
               <div className="relative w-full max-w-[210px]">
-                <Search className="absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-white/70" />
+                <Search className="absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={permissionQuery}
                   onChange={(e) => setPermissionQuery(e.target.value)}
                   placeholder={t("Buscar permiso...")}
-                  className="h-8 border-white/20 bg-white/95 pl-8 text-xs placeholder:text-slate-400"
+                  className="h-8 border-input bg-card pl-8 text-xs placeholder:text-muted-foreground"
                   aria-label={t("Buscar permisos")}
                 />
               </div>

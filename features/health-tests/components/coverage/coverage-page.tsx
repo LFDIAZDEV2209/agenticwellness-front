@@ -305,7 +305,7 @@ export function CoveragePage() {
                 onValueChange={(value) => setBattery(value ?? "all")}
               >
                 <SelectTrigger
-                  className="h-8 w-48 border-white/25 bg-white/15 text-white data-placeholder:text-white/70 [&>svg]:text-white/70"
+                  className="h-8 w-48 border-input bg-muted text-foreground data-placeholder:text-muted-foreground [&>svg]:text-muted-foreground"
                   aria-label={t("Filtrar por batería")}
                 >
                   <SelectValue>
@@ -331,7 +331,7 @@ export function CoveragePage() {
                 }
               >
                 <SelectTrigger
-                  className="h-8 w-44 border-white/25 bg-white/15 text-white data-placeholder:text-white/70 [&>svg]:text-white/70"
+                  className="h-8 w-44 border-input bg-muted text-foreground data-placeholder:text-muted-foreground [&>svg]:text-muted-foreground"
                   aria-label={t("Filtrar por categoría")}
                 >
                   <SelectValue>

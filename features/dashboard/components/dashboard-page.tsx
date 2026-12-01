@@ -127,10 +127,10 @@ export function DashboardPage() {
 
   return (
     <div className="@container/dashboard flex min-w-0 flex-col gap-5 p-4 sm:p-6">
-      <header className="bg-brand-gradient flex flex-wrap items-center gap-4 rounded-2xl px-5 py-4 text-white shadow-sm">
+      <header className="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-card px-5 py-4 text-card-foreground shadow-xs">
         <span
           aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10"
+          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-foreground"
         >
           <LayoutDashboard className="size-5" />
         </span>
@@ -138,7 +138,7 @@ export function DashboardPage() {
           <h1 className="font-heading text-2xl leading-tight font-bold tracking-tight">
             {t("Resumen")}
           </h1>
-          <p className="mt-1 text-sm text-white/85">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t("Vista general de la actividad")}
           </p>
         </div>
@@ -216,7 +216,7 @@ export function DashboardPage() {
       <section className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border border-brand-blue-soft/30 bg-card px-4 py-3">
         <div className="flex w-full items-center gap-2 @min-[700px]/dashboard:w-auto">
           <div>
-            <h2 className="text-xs font-semibold text-primary-soft-foreground">
+            <h2 className="text-xs font-semibold text-foreground">
               {t("Acciones rápidas")}
             </h2>
           </div>
@@ -231,9 +231,9 @@ export function DashboardPage() {
           description={t("Registros diarios del equipo")}
           icon={Activity}
           actions={
-            <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs text-white/90">
+            <span className="rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">
               {t("Total")}{" "}
-              <b className="ml-1 tabular-nums text-white">
+              <b className="ml-1 tabular-nums text-foreground">
                 {formatCount(
                   activityData.reduce((sum, point) => sum + point.value, 0),
                 )}
@@ -282,12 +282,12 @@ export function DashboardPage() {
               ].map((item) => (
                 <div
                   key={item.label}
-                  className="rounded-xl border border-border/70 bg-background/35 px-3 py-2"
+                  className="border-t border-border px-3 py-2"
                 >
                   <dt className="text-xs text-muted-foreground">
                     {item.label}
                   </dt>
-                  <dd className="mt-0.5 text-sm font-bold tabular-nums text-primary-soft-foreground">
+                  <dd className="mt-0.5 text-sm font-bold tabular-nums text-foreground">
                     {item.value === null ? "—" : formatCount(item.value)}
                   </dd>
                 </div>

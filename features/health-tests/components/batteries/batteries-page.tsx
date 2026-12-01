@@ -192,7 +192,7 @@ export function BatteriesPage() {
             <Button
               size="sm"
               variant="outline"
-              className="border-white/25 bg-white/15 text-white hover:bg-white/25 hover:text-white"
+              className="border-input bg-muted text-foreground hover:bg-secondary hover:text-foreground"
               onClick={openCreate}
             >
               <Plus data-icon="inline-start" />

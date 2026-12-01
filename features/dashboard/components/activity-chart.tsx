@@ -106,7 +106,7 @@ export function ActivityChart({ data }: ActivityChartProps) {
         <span className="flex items-center gap-2">
           <span
             aria-hidden="true"
-            className="w-4 border-t border-dashed border-brand-teal dark:border-brand-blue-soft"
+            className="w-4 border-t border-dashed border-brand-teal dark:border-[#87aeca]"
           />
           {t("Promedio del período")}
           <span className="font-semibold tabular-nums text-foreground">
@@ -148,7 +148,7 @@ export function ActivityChart({ data }: ActivityChartProps) {
           <div
             data-slot="activity-average"
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-brand-teal dark:border-brand-blue-soft"
+            className="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-brand-teal dark:border-[#87aeca]"
             style={{ top: `${100 - (average / maxScale) * 100}%` }}
           />
           <div

@@ -446,7 +446,7 @@ export function TemplateStudio() {
                   setChannelFilter(value as NotificationChannel | "all")
                 }
               >
-                <SelectTrigger className="h-8 w-36 border-white/25 bg-white/15 text-white data-placeholder:text-white/70 [&>svg]:text-white/70">
+                <SelectTrigger className="h-8 w-36 border-input bg-muted text-foreground data-placeholder:text-muted-foreground [&>svg]:text-muted-foreground">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

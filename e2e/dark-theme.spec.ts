@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
-import { ACCENT_COLORS } from "../lib/config/accent-colors";
+import { ACCENT_COLORS, DEFAULT_ACCENT } from "../lib/config/accent-colors";
 import { mockPatientsHttp } from "./fixtures/patients-http";
 import { openDashboard } from "./fixtures/dashboard-http";
 import { mockNutritionHttp } from "./fixtures/nutrition-http";
@@ -51,6 +51,22 @@ async function capture(page: Page, name: string) {
   if (!dir) return;
   await mkdir(dir, { recursive: true });
   await page.screenshot({ path: `${dir}/${name}.png`, animations: "disabled" });
+}
+
+for (const legacy of ["navy", "#023467"]) {
+  test(`the legacy accent ${legacy} resolves to Iris before and after restoring preferences`, async ({ page }) => {
+    await mockPlatformStyleHttp(page);
+    await dark(page, legacy);
+    await page.route("**/api/auth/me/preferences", (route) =>
+      route.fulfill({ json: { lang: "es", accentColor: legacy } }),
+    );
+    await page.goto("/settings");
+    const iris = page.getByRole("button", { name: "Iris", exact: true });
+    await expect(iris).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("copp-accent")))
+      .toBe(DEFAULT_ACCENT);
+    await expect(page.locator("html")).not.toHaveAttribute("data-custom-accent", "");
+  });
 }
 
 test("dark community selected controls retain readable foregrounds", async ({ page }) => {

@@ -53,9 +53,9 @@ const serverHasHover = () => true;
 const navRow =
   "relative flex min-h-11 w-full items-center gap-3 rounded-xl px-[18px] py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring";
 const quietRow =
-  "text-muted-foreground hover:bg-muted/60 hover:text-primary-soft-foreground";
+  "text-muted-foreground hover:bg-muted/60 hover:text-foreground";
 const selectedRow =
-  "bg-brand-gradient font-semibold text-white focus-visible:outline-white";
+  "bg-primary-soft font-semibold text-primary-soft-foreground ring-1 ring-inset ring-ring";
 
 /** Rail automático en escritorio; Sheet conserva el control táctil en móvil. */
 export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
@@ -129,7 +129,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
             className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
             aria-label={t("Agentic Wellness IA")}
           >
-            <span className="sidebar-brand-mark flex size-12 shrink-0 items-center justify-center rounded-xl bg-white">
+            <span className="flex size-12 shrink-0 items-center justify-center">
               <Image
                 src="/brand/agentic-wellness-symbol.svg"
                 alt=""
@@ -142,7 +142,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
             </span>
             <span
               className={cn(
-                "font-heading text-sm font-bold tracking-tight text-primary-soft-foreground",
+                "font-heading text-sm font-bold tracking-tight text-foreground",
                 !open && "sr-only",
               )}
             >
@@ -251,7 +251,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
                             {isActive(item) && (
                               <span
                                 aria-hidden
-                                className="size-1.5 shrink-0 rounded-full bg-white"
+                                className="size-1.5 shrink-0 rounded-full bg-ring"
                               />
                             )}
                           </Link>
@@ -283,11 +283,11 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
               aria-label={t("Mi perfil")}
               className={cn(
                 navRow,
-                "sidebar-account gap-2.5 bg-brand-gradient px-2.5 text-left text-white focus-visible:outline-white dark:focus-visible:outline-ring",
+                "gap-2.5 px-2.5 text-left text-foreground hover:bg-muted aria-expanded:bg-muted",
               )}
             >
               <Avatar className="size-9 shrink-0">
-                <AvatarFallback className="bg-white/15 text-xs font-semibold text-white">
+                <AvatarFallback className="text-xs font-semibold">
                   {user?.initials ?? "CA"}
                 </AvatarFallback>
               </Avatar>
@@ -297,10 +297,10 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
                   !open && "sr-only",
                 )}
               >
-                <span className="truncate text-[13px] font-semibold text-white dark:text-foreground">
+                <span className="truncate text-[13px] font-semibold">
                   {user?.name ?? t("Usuario")}
                 </span>
-                <span className="truncate text-xs text-white/80 dark:text-muted-foreground">
+                <span className="truncate text-xs text-muted-foreground">
                   {user?.roles[0] ?? t("Sin rol")}
                 </span>
               </span>

@@ -59,7 +59,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { useScopedAppointments, useScopedSummary } from "../hooks/use-admin";
-import { toggleActiveOnDarkClass } from "./dashboard/range-toggle";
+import { headerToggleClass } from "./dashboard/range-toggle";
 import {
   appointmentStatusColor,
   appointmentStatusLabel,
@@ -360,22 +360,14 @@ export function AdminAppointments({
             <ToggleGroupItem
               value="table"
               aria-label={t("Vista de tabla")}
-              className={cn(
-                view === "table"
-                  ? toggleActiveOnDarkClass
-                  : "border-transparent bg-white/10 text-primary-foreground hover:bg-white/20 hover:text-primary-foreground",
-              )}
+              className={headerToggleClass}
             >
               <TableIcon className="size-3.5" />
             </ToggleGroupItem>
             <ToggleGroupItem
               value="cards"
               aria-label={t("Vista de tarjetas")}
-              className={cn(
-                view === "cards"
-                  ? toggleActiveOnDarkClass
-                  : "border-transparent bg-white/10 text-primary-foreground hover:bg-white/20 hover:text-primary-foreground",
-              )}
+              className={headerToggleClass}
             >
               <LayoutGrid className="size-3.5" />
             </ToggleGroupItem>

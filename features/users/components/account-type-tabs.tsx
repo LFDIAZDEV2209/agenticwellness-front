@@ -46,7 +46,7 @@ export function AccountTypeTabs({ stats }: { stats: UserStats | null }) {
             <TabsTrigger
               key={value}
               value={value}
-              className="group/account-tab h-11 flex-none snap-start rounded-full px-4 text-[13px] font-semibold data-active:bg-brand-gradient data-active:text-white data-active:shadow-sm sm:h-9"
+              className="group/account-tab h-11 flex-none snap-start rounded-full px-4 text-[13px] font-semibold data-active:border-ring data-active:bg-primary-soft data-active:text-primary-soft-foreground sm:h-9"
             >
               <Icon aria-hidden="true" />
               {label}

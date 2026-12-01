@@ -377,7 +377,7 @@ export function MasterPatientsPage() {
           variant="primary"
           actions={
             <>
-              <span className="hidden items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-xs font-medium text-white sm:inline-flex">
+              <span className="hidden items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground sm:inline-flex">
                 <Layers className="size-3.5" />
                 {batteries.length}{" "}
                 {batteries.length === 1 ? t("batería") : t("baterías")} ·{" "}
@@ -395,14 +395,14 @@ export function MasterPatientsPage() {
                 <ToggleGroupItem
                   value="table"
                   aria-label={t("Vista tabla")}
-                  className="data-pressed:bg-white data-pressed:text-[var(--sidebar)]"
+                  className="data-pressed:bg-primary-soft data-pressed:text-primary-soft-foreground data-pressed:ring-1 data-pressed:ring-inset data-pressed:ring-ring"
                 >
                   <Rows3 />
                 </ToggleGroupItem>
                 <ToggleGroupItem
                   value="cards"
                   aria-label={t("Vista tarjetas")}
-                  className="data-pressed:bg-white data-pressed:text-[var(--sidebar)]"
+                  className="data-pressed:bg-primary-soft data-pressed:text-primary-soft-foreground data-pressed:ring-1 data-pressed:ring-inset data-pressed:ring-ring"
                 >
                   <LayoutGrid />
                 </ToggleGroupItem>
@@ -412,7 +412,7 @@ export function MasterPatientsPage() {
                 size="sm"
                 onClick={reload}
                 disabled={loading}
-                className="border-white/25 bg-white/15 text-white hover:bg-white/25 hover:text-white"
+                className="border-input bg-muted text-foreground hover:bg-secondary hover:text-foreground"
               >
                 <RefreshCw
                   data-icon="inline-start"

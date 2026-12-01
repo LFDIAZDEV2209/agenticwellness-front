@@ -137,7 +137,7 @@ export function SettingsPageContent() {
         description={t("Personaliza tu experiencia en la plataforma")}
         icon={SettingsIcon}
         actions={hasRole(parameterHistoryRole) || reviewer ? <Link href={parameterHistoryPath}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/40 px-3 text-sm font-medium text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-input px-3 text-sm font-medium text-foreground hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring">
           {reviewer ? <ShieldCheck className="size-4" aria-hidden /> : <History className="size-4" aria-hidden />}
           {reviewer ? t("Revisión de contenido") : t("Historial de parámetros del Motor 365")}
         </Link> : undefined}
@@ -328,9 +328,9 @@ export function SettingsPageContent() {
                             aria-label={t(color.name)}
                             aria-pressed={selected}
                             className={cn(
-                              "group flex size-9 items-center justify-center rounded-full transition-all duration-200",
+                              "group flex size-9 items-center justify-center rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring motion-reduce:transition-none",
                               selected
-                                ? "ring-2 ring-offset-2 ring-[var(--accent-color)] ring-offset-card scale-110"
+                                ? "ring-2 ring-offset-2 ring-ring ring-offset-card scale-110"
                                 : "hover:scale-110 hover:ring-2 hover:ring-border",
                             )}
                             style={{
@@ -341,7 +341,7 @@ export function SettingsPageContent() {
                             }}
                           >
                             {selected && (
-                              <Check className="size-4 text-white animate-scale-in" />
+                              <Check className={cn("size-4", color.foreground === "dark" ? "text-[#0b1420]" : "text-white")} />
                             )}
                           </button>
                         );

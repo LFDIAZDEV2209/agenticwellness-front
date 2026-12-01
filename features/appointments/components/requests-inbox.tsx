@@ -346,7 +346,7 @@ export function RequestsInbox({
         actions={
           <Button
             size="sm"
-            className="gap-1.5 border-transparent bg-white text-[var(--sidebar)] shadow-sm hover:bg-white/90 hover:text-[var(--sidebar)]"
+            className="gap-1.5 border-transparent bg-aw-action text-aw-on-action hover:bg-aw-action-hover"
             onClick={handleRefresh}
             disabled={loading}
             aria-label={t("Actualizar solicitudes")}

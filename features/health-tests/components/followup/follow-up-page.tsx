@@ -179,7 +179,7 @@ export function FollowUpPage() {
             <div className="flex items-center gap-2">
               <div className="relative">
                 <Input
-                  className="h-8 w-44 border-white/25 bg-white/15 pl-3 text-white placeholder:text-white/60 [&::placeholder]:text-white/60"
+                  className="h-8 w-44 border-input bg-muted pl-3 text-foreground placeholder:text-muted-foreground [&::placeholder]:text-muted-foreground"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t("Buscar persona...")}
@@ -193,7 +193,7 @@ export function FollowUpPage() {
                 }
               >
                 <SelectTrigger
-                  className="h-8 w-40 border-white/25 bg-white/15 text-white data-placeholder:text-white/70 [&>svg]:text-white/70"
+                  className="h-8 w-40 border-input bg-muted text-foreground data-placeholder:text-muted-foreground [&>svg]:text-muted-foreground"
                   aria-label={t("Filtrar por prioridad")}
                 >
                   <SelectValue>

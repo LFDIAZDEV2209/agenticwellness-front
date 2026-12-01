@@ -42,7 +42,7 @@ test("growth uses real localized months and exposes values by keyboard", async (
   const growth = card(page, "Crecimiento");
   await expect(growth.getByText("2026-11", { exact: true })).toHaveCount(0);
   const point = growth.getByRole("button", {
-    name: "Noviembre de 2026: 10 pacientes nuevos",
+    name: "Noviembre de 2026: 10 personas nuevas",
     exact: true,
   });
   await point.focus();
@@ -59,7 +59,7 @@ test("zero-base growth does not invent a percentage increase", async ({
   const growth = card(page, "Crecimiento");
   await growth
     .getByRole("button", {
-      name: "Julio de 2026: 4 pacientes nuevos",
+      name: "Julio de 2026: 4 personas nuevas",
       exact: true,
     })
     .focus();
@@ -120,7 +120,7 @@ test("English shortcuts and growth labels translate, including in dark mode", as
   const growth = card(page, "Growth");
   await expect(
     growth.getByRole("button", {
-      name: "November 2026: 10 new patients",
+      name: "November 2026: 10 new people",
       exact: true,
     }),
   ).toBeVisible();

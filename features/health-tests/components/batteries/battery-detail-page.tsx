@@ -221,7 +221,7 @@ export function BatteryDetailPage({ batteryId }: { batteryId: string }) {
             <Button
               size="sm"
               variant="outline"
-              className="border-white/25 bg-white/15 text-white hover:bg-white/25 hover:text-white"
+              className="border-input bg-muted text-foreground hover:bg-secondary hover:text-foreground"
               onClick={() => setAssignOpen(true)}
             >
               <Users data-icon="inline-start" />

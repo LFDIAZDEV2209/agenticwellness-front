@@ -21,6 +21,7 @@ import {
   PRIMARY_FOREGROUND_DARK,
   PRIMARY_FOREGROUND_LIGHT,
   findAccentOption,
+  normalizeAccent,
 } from "@/lib/config/accent-colors";
 
 interface AccentContextValue {
@@ -31,23 +32,29 @@ interface AccentContextValue {
 
 const AccentContext = createContext<AccentContextValue | null>(null);
 
-/** Guard: solo se aplican hex #RRGGBB válidos. */
-const HEX_RE = /^#[0-9a-fA-F]{6}$/;
-
 function getInitialAccent(): string {
   if (typeof window === "undefined") return DEFAULT_ACCENT;
-  const stored = localStorage.getItem(ACCENT_STORAGE_KEY);
-  return stored && HEX_RE.test(stored) ? stored : DEFAULT_ACCENT;
+  try {
+    return normalizeAccent(localStorage.getItem(ACCENT_STORAGE_KEY)) ?? DEFAULT_ACCENT;
+  } catch {
+    return DEFAULT_ACCENT;
+  }
 }
 
 /**
- * Aplica el acento al documento: `--accent-color` (del que derivan
- * primary/soft/strong/ring/sidebar en globals.css) y el texto sobre el acento
- * en modo claro. El modo oscuro define su propio par de contraste en CSS.
+ * Iris usa sus tokens de tema. Las otras preferencias conservan su HEX y
+ * el texto sobre la acción en claro. CSS resuelve el par de oscuro.
  */
 function applyAccent(hex: string) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
+  const custom = hex !== DEFAULT_ACCENT;
+  root.toggleAttribute("data-custom-accent", custom);
+  if (!custom) {
+    root.style.removeProperty("--accent-color");
+    root.style.removeProperty("--accent-action-foreground");
+    return;
+  }
   const option = findAccentOption(hex);
   root.style.setProperty("--accent-color", hex);
   root.style.setProperty(
@@ -86,16 +93,8 @@ export function AccentProvider({ children }: { children: React.ReactNode }) {
       try {
         const prefs = await getPreferences();
         if (cancelled) return;
-        const serverAccent = prefs?.accentColor;
-        if (
-          serverAccent &&
-          HEX_RE.test(serverAccent) &&
-          !userChoseRef.current
-        ) {
-          setAccentState((prev) =>
-            prev === serverAccent ? prev : serverAccent,
-          );
-        }
+        const serverAccent = normalizeAccent(prefs?.accentColor);
+        if (serverAccent && !userChoseRef.current) setAccentState(serverAccent);
       } catch {
         /* sin sesión o servidor caído — se mantiene el acento local */
       }
@@ -105,8 +104,9 @@ export function AccentProvider({ children }: { children: React.ReactNode }) {
     };
   }, [user]);
 
-  const setAccent = useCallback((hex: string) => {
-    if (!HEX_RE.test(hex)) return;
+  const setAccent = useCallback((value: string) => {
+    const hex = normalizeAccent(value);
+    if (!hex) return;
     userChoseRef.current = true;
     setAccentState(hex);
     // Write-through al servidor (best effort; sin sesión se ignora).

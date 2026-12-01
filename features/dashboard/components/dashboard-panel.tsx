@@ -13,7 +13,7 @@ interface DashboardPanelProps {
   accent?: RainbowTone;
 }
 
-/** Panel del dashboard con cabecera Copp y acento de la paleta compartida. */
+/** Panel del dashboard con cabecera neutra y acento de la paleta compartida. */
 export function DashboardPanel({
   title,
   description,
@@ -28,14 +28,14 @@ export function DashboardPanel({
       data-slot="chart-card"
       style={rainbowStyle(accent)}
       className={cn(
-        "spectrum-panel flex min-w-0 flex-col overflow-hidden rounded-2xl border border-brand-blue-soft/40 bg-card shadow-xs",
+        "spectrum-panel flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs",
         className,
       )}
     >
-      <header className="bg-brand-gradient flex min-h-[72px] flex-wrap items-center gap-3 px-5 py-3.5 text-white">
+      <header className="flex min-h-[72px] flex-wrap items-center gap-3 border-b border-border bg-surface px-5 py-3.5 text-foreground">
         <span
           aria-hidden="true"
-          className="spectrum-icon flex size-8 shrink-0 items-center justify-center rounded-full border border-white/30"
+          className="spectrum-icon flex size-8 shrink-0 items-center justify-center rounded-full"
         >
           <Icon className="size-4" />
         </span>
@@ -43,7 +43,7 @@ export function DashboardPanel({
           <h2 className="text-[13px] leading-5 font-bold uppercase tracking-[0.02em] [overflow-wrap:anywhere]">
             {title}
           </h2>
-          <p className="mt-0.5 text-xs leading-5 text-white/85">
+          <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
             {description}
           </p>
         </div>

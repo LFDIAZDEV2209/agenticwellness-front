@@ -1349,8 +1349,8 @@
 }
 .medication-home-access-art > svg { width: 100%; height: 100%; }
 .medication-home-access-art circle { fill: none; stroke-width: 2; }
-.medication-pattern-blue { stroke: var(--brand-blue-soft); opacity: .4; }
-.medication-pattern-teal { stroke: var(--brand-blue-soft); opacity: .2; }
+.medication-pattern-blue { stroke: #87aeca; opacity: .4; }
+.medication-pattern-teal { stroke: #87aeca; opacity: .2; }
 .medication-home-access-heading {
   display: flex;
   align-items: center;

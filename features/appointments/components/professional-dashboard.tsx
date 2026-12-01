@@ -278,7 +278,7 @@ export function ProfessionalDashboard() {
             actions={
               <Link
                 href="/appointments/agenda"
-                className="inline-flex items-center gap-1.5 rounded-md bg-white/10 px-3 py-1.5 text-[12.5px] font-medium text-white transition-colors hover:bg-white/20"
+                className="inline-flex items-center gap-1.5 rounded-md bg-muted px-3 py-1.5 text-[12.5px] font-medium text-foreground transition-colors hover:bg-secondary"
               >
                 {t("Ver agenda")}
                 <ArrowRight data-icon="inline-end" />

@@ -167,7 +167,7 @@ export function Topbar({ onMenuClick, mobileOpen }: TopbarProps) {
             <DropdownMenuTrigger
               className={cn(
                 "flex items-center gap-2 rounded-full border px-3 py-1.5 text-left transition-colors",
-                "border-border bg-background hover:bg-muted",
+                "border-input bg-surface hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
               )}
               aria-label={t("Cambiar clínica activa")}
             >
@@ -257,13 +257,14 @@ export function Topbar({ onMenuClick, mobileOpen }: TopbarProps) {
         {/* User Profile */}
         <DropdownMenu>
           <DropdownMenuTrigger
+            aria-label={t("Mi perfil")}
             className={cn(
               "flex min-h-11 items-center gap-2 rounded-lg px-1.5 py-1 transition-colors focus-visible:outline-2 focus-visible:outline-ring",
               "hover:bg-muted",
             )}
           >
-            <Avatar className="size-9 ring-2 ring-brand-teal/40">
-              <AvatarFallback className="bg-gradient-to-br from-brand-navy to-brand-teal text-[10px] font-bold text-white">
+            <Avatar className="size-9">
+              <AvatarFallback className="text-xs font-semibold">
                 {user?.initials ?? "CA"}
               </AvatarFallback>
             </Avatar>

@@ -140,7 +140,7 @@ export function GlobalSearch() {
                 if (open && result) go(result.href);
               }
             }}
-            className="h-10 w-full rounded-[10px] border border-border bg-background pl-9 pr-9 text-[12.5px] text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/20 md:w-40 xl:w-56"
+            className="h-10 w-full rounded-[10px] border border-input bg-surface pl-9 pr-9 text-[12.5px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:w-40 xl:w-56"
           />
           {query && (
             <button

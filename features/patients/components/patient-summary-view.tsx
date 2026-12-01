@@ -431,7 +431,7 @@ export function PatientSummaryView({
                   <ToggleGroupItem
                     value="area"
                     title={t("Ver como área")}
-                    className="data-pressed:bg-white data-pressed:text-[var(--sidebar)]"
+                    className="data-pressed:bg-primary-soft data-pressed:text-primary-soft-foreground data-pressed:ring-1 data-pressed:ring-inset data-pressed:ring-ring"
                   >
                     <ChartArea aria-hidden className="size-4" />
                     <span className="sr-only">{t("Ver como área")}</span>
@@ -439,7 +439,7 @@ export function PatientSummaryView({
                   <ToggleGroupItem
                     value="bars"
                     title={t("Ver como barras")}
-                    className="data-pressed:bg-white data-pressed:text-[var(--sidebar)]"
+                    className="data-pressed:bg-primary-soft data-pressed:text-primary-soft-foreground data-pressed:ring-1 data-pressed:ring-inset data-pressed:ring-ring"
                   >
                     <BarChart3 aria-hidden className="size-4" />
                     <span className="sr-only">{t("Ver como barras")}</span>
@@ -456,13 +456,13 @@ export function PatientSummaryView({
                 >
                   <ToggleGroupItem
                     value="6"
-                    className="data-pressed:bg-white data-pressed:text-[var(--sidebar)]"
+                    className="data-pressed:bg-primary-soft data-pressed:text-primary-soft-foreground data-pressed:ring-1 data-pressed:ring-inset data-pressed:ring-ring"
                   >
                     {t("6 meses")}
                   </ToggleGroupItem>
                   <ToggleGroupItem
                     value="12"
-                    className="data-pressed:bg-white data-pressed:text-[var(--sidebar)]"
+                    className="data-pressed:bg-primary-soft data-pressed:text-primary-soft-foreground data-pressed:ring-1 data-pressed:ring-inset data-pressed:ring-ring"
                   >
                     {t("12 meses")}
                   </ToggleGroupItem>

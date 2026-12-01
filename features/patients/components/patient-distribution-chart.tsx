@@ -121,7 +121,7 @@ export function PatientDistributionChart({
             <ToggleGroupItem
               value="bars"
               title={t("Ver como barras")}
-              className="data-pressed:bg-white data-pressed:text-[var(--sidebar)]"
+              className="data-pressed:bg-primary-soft data-pressed:text-primary-soft-foreground data-pressed:ring-1 data-pressed:ring-inset data-pressed:ring-ring"
             >
               <BarChart3 aria-hidden className="size-4" />
               <span className="sr-only">{t("Ver como barras")}</span>
@@ -129,7 +129,7 @@ export function PatientDistributionChart({
             <ToggleGroupItem
               value="donut"
               title={t("Ver como círculo")}
-              className="data-pressed:bg-white data-pressed:text-[var(--sidebar)]"
+              className="data-pressed:bg-primary-soft data-pressed:text-primary-soft-foreground data-pressed:ring-1 data-pressed:ring-inset data-pressed:ring-ring"
             >
               <ChartPie aria-hidden className="size-4" />
               <span className="sr-only">{t("Ver como círculo")}</span>
