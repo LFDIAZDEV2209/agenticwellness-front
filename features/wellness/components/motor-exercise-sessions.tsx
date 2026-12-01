@@ -135,6 +135,7 @@ export function MotorExerciseSessions({ patientId, range, mayWrite }: {
 
 type Draft = { exerciseIds: string[]; duration: string; symptoms: string[]; noSymptoms: boolean; reason: string };
 const emptyDraft: Draft = { exerciseIds: [], duration: "", symptoms: [], noSymptoms: false, reason: "" };
+type DiscardAction = { kind: "close" } | { kind: "day"; next: number };
 
 function SessionDialog({ patientId, initialDay, fromCard, mayWrite, labels, onClose, onSaved }: {
   patientId: string; initialDay?: number; fromCard: boolean; mayWrite: boolean; labels: Labels;
@@ -149,7 +150,7 @@ function SessionDialog({ patientId, initialDay, fromCard, mayWrite, labels, onCl
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<SaveError>();
-  const [discard, setDiscard] = useState(false);
+  const [discard, setDiscard] = useState<DiscardAction>();
   const key = useRef(crypto.randomUUID());
   const saveRequest = useRef<AbortController | null>(null);
   const summary = useRef<HTMLDivElement>(null);
@@ -206,11 +207,18 @@ function SessionDialog({ patientId, initialDay, fromCard, mayWrite, labels, onCl
   }
 
   function changeDay(next: number) {
+    setDraft(emptyDraft);
+    setDirty(false);
     key.current = crypto.randomUUID();
     setSaveError(undefined);
     setAttempted(false);
     setEditing(false);
     setRequested({ day: next, attempt: 0 });
+  }
+
+  function promptDiscard(action: DiscardAction) {
+    beforeDiscard.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setDiscard(action);
   }
 
   function startCorrection(session: ExerciseSession) {
@@ -225,12 +233,9 @@ function SessionDialog({ patientId, initialDay, fromCard, mayWrite, labels, onCl
 
   function requestClose(open: boolean) {
     if (open || saving) return;
-    if (editing && dirty && !discard) {
-      beforeDiscard.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      setDiscard(true);
-      return;
-    }
-    onClose();
+    if (discard) setDiscard(undefined);
+    else if (editing && dirty) promptDiscard({ kind: "close" });
+    else onClose();
   }
 
   async function save(event?: FormEvent<HTMLFormElement>) {
@@ -295,19 +300,29 @@ function SessionDialog({ patientId, initialDay, fromCard, mayWrite, labels, onCl
       {discard && <div className="grid gap-3">
         <p role="alert">{t("¿Descartar el registro?")}</p>
         <div className="flex flex-wrap justify-end gap-2">
-          <Button ref={keepEditing} variant="outline" className="min-h-11" onClick={() => setDiscard(false)}>{t("Seguir editando")}</Button>
-          <Button variant="destructive" className="min-h-11" onClick={onClose}>{t("Descartar")}</Button>
+          <Button ref={keepEditing} variant="outline" className="min-h-11" onClick={() => setDiscard(undefined)}>{t("Seguir editando")}</Button>
+          <Button variant="destructive" className="min-h-11" onClick={() => {
+            if (discard.kind === "close") onClose();
+            else {
+              changeDay(discard.next);
+              setDiscard(undefined);
+            }
+          }}>{t("Descartar")}</Button>
         </div>
       </div>}
       {!data ? (loaded?.failed ? <div role="alert" className="grid justify-items-start gap-2">
         <p>{t("No se pudo cargar el día del plan.")}</p>
         <Button variant="outline" className="min-h-11" onClick={() => setRequested(previous => ({ ...previous, attempt: previous.attempt + 1 }))}>{t("Reintentar")}</Button>
       </div> : <div role="status" className="grid gap-3"><span className="sr-only">{t("Cargando día del plan")}</span><Skeleton className="h-11" /><Skeleton className="h-24" /></div>)
-        : <form onSubmit={save} noValidate aria-busy={saving || !fresh} hidden={discard} className={discard ? "hidden" : "grid min-w-0 gap-5"}>
+        : <form onSubmit={save} noValidate aria-busy={saving || !fresh} hidden={Boolean(discard)} className={discard ? "hidden" : "grid min-w-0 gap-5"}>
           <div className="grid gap-1">
             <label className="grid gap-1 font-medium">{t("Día del plan (zona horaria de la persona)")}
               <select className={selectClass} value={day} disabled={saving || (editing && correction)}
-                onChange={event => changeDay(Number(event.target.value))}>
+                onChange={event => {
+                  const next = Number(event.target.value);
+                  if (editing && dirty) promptDiscard({ kind: "day", next });
+                  else changeDay(next);
+                }}>
                 {Array.from({ length: Math.max(data.today, 0) }, (_, index) => index + 1).map(option =>
                   <option key={option} value={option}>{t("Día {day}", { day: String(option) })}</option>)}
               </select>

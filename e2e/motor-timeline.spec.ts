@@ -374,8 +374,9 @@ for (const english of [false, true]) {
     await page.route(`${api}?*`, route => route.fulfill({ json: { events: [], page: 1, hasNext: false } }));
     await page.route(`${sessionsApi}**`, route => {
       expect(route.request().method()).toBe("GET");
-      return route.fulfill({ json: new URL(route.request().url()).pathname.endsWith("/sessions/day")
-        ? sessionDay(12) : { items: [], page: 1, hasNext: false } });
+      const url = new URL(route.request().url());
+      return route.fulfill({ json: url.pathname.endsWith("/sessions/day")
+        ? sessionDay(Number(url.searchParams.get("day") ?? 12)) : { items: [], page: 1, hasNext: false } });
     });
     await page.goto(timeline);
     const choose = (es: string, en: string) => english ? en : es;
@@ -418,10 +419,23 @@ for (const english of [false, true]) {
     await page.keyboard.press("Enter");
     await expect(duration).toBeFocused();
     await expect(duration).toHaveValue("22");
+    const day = dialog.getByRole("combobox", { name: choose("Día del plan (zona horaria de la persona)", "Plan day (person’s time zone)") });
+    await day.focus();
+    await page.keyboard.press("ArrowUp");
+    await expect(keep).toBeFocused();
+    await page.keyboard.press("Tab");
+    const discard = dialog.getByRole("button", { name: choose("Descartar", "Discard"), exact: true });
+    await expect(discard).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(day).toHaveValue("11");
+    await expect(day).toBeFocused();
+    await expect(duration).toHaveValue("");
+    await duration.focus();
+    await page.keyboard.type("31");
     await page.keyboard.press("Escape");
     await expect(keep).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(dialog.getByRole("button", { name: choose("Descartar", "Discard"), exact: true })).toBeFocused();
+    await expect(discard).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(dialog).toHaveCount(0);
     await expect(trigger).toBeFocused();
