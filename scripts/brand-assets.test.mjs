@@ -27,7 +27,10 @@ test("el símbolo publicado es la copia exacta del canónico de la web", () => {
     "public/brand/agentic-wellness-symbol.svg",
     "app/icon.svg",
   ]) {
-    const hash = createHash("sha256").update(read(path)).digest("hex");
+    // Compara el contenido lógico del SVG: Git puede materializar CRLF en Windows.
+    const hash = createHash("sha256")
+      .update(read(path).toString("utf8").replace(/\r\n/g, "\n"))
+      .digest("hex");
     assert.equal(hash, CANONICAL_SYMBOL_SHA256, path);
   }
 });

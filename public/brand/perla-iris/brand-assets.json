@@ -1,0 +1,483 @@
+{
+  "version": "perla-iris-1",
+  "sourceSha256": "0c961f9ac578da0a32329433a58764a0c40fbc54279ea121eafca874a6b75f54",
+  "toolchain": {
+    "three": "0.185.0",
+    "playwright": "1.62.1",
+    "chromium": "151.0.7922.34",
+    "chromiumRevision": "1234",
+    "sharp": "0.35.3",
+    "svgo": "4.1.0",
+    "libvips": "8.18.3"
+  },
+  "expressions": {
+    "format": "layers",
+    "layersBytes": 29468,
+    "framesBytes": 37290,
+    "metrics": {
+      "open": {
+        "Claro": {
+          "meanMaxChannelError": 2.2023,
+          "visiblePixelsAbove16Percent": 0.9355
+        },
+        "Oscuro": {
+          "meanMaxChannelError": 2.2037,
+          "visiblePixelsAbove16Percent": 0.9355
+        }
+      },
+      "half": {
+        "Claro": {
+          "meanMaxChannelError": 2.1963,
+          "visiblePixelsAbove16Percent": 0.9341
+        },
+        "Oscuro": {
+          "meanMaxChannelError": 2.1976,
+          "visiblePixelsAbove16Percent": 0.9341
+        }
+      },
+      "closed": {
+        "Claro": {
+          "meanMaxChannelError": 2.1893,
+          "visiblePixelsAbove16Percent": 0.9341
+        },
+        "Oscuro": {
+          "meanMaxChannelError": 2.1906,
+          "visiblePixelsAbove16Percent": 0.9341
+        }
+      },
+      "gaze": {
+        "Claro": {
+          "meanMaxChannelError": 2.1992,
+          "visiblePixelsAbove16Percent": 0.9341
+        },
+        "Oscuro": {
+          "meanMaxChannelError": 2.2005,
+          "visiblePixelsAbove16Percent": 0.9341
+        }
+      }
+    },
+    "compared": "WebP layers vs full PNG"
+  },
+  "assets": {
+    "android/adaptive-background.png": {
+      "sha256": "c902b1b3d038654eaf45652612f64402f9e3cfb935cb42846d079da219fad676",
+      "bytes": 1195,
+      "dimensions": [
+        [
+          432,
+          432
+        ]
+      ]
+    },
+    "android/mipmap-hdpi/ic_launcher.png": {
+      "sha256": "f7b026d076adf31914ab90e1220d8a912d66cadc1fd4bacce51f91443e95f97d",
+      "bytes": 3479,
+      "dimensions": [
+        [
+          72,
+          72
+        ]
+      ]
+    },
+    "android/mipmap-hdpi/ic_launcher_foreground.png": {
+      "sha256": "bc655b2210aa2b39c55c44940cca4f543841506cea392c1e1fda211e3982d9d6",
+      "bytes": 8898,
+      "dimensions": [
+        [
+          162,
+          162
+        ]
+      ]
+    },
+    "android/mipmap-hdpi/ic_launcher_round.png": {
+      "sha256": "248896936b02b25399c0f6fd8a4cd842d36cf7001b6277d77e78bfce728f4136",
+      "bytes": 4582,
+      "dimensions": [
+        [
+          72,
+          72
+        ]
+      ]
+    },
+    "android/mipmap-mdpi/ic_launcher.png": {
+      "sha256": "f720904171aba75295dd49f0c0a18eae2c97f7b01b84a37a0eeedfd883aa8fb1",
+      "bytes": 1849,
+      "dimensions": [
+        [
+          48,
+          48
+        ]
+      ]
+    },
+    "android/mipmap-mdpi/ic_launcher_foreground.png": {
+      "sha256": "b22f1122b55a0228149325628fbbdc1708eac923482b2368ff43b596b857e06b",
+      "bytes": 4934,
+      "dimensions": [
+        [
+          108,
+          108
+        ]
+      ]
+    },
+    "android/mipmap-mdpi/ic_launcher_round.png": {
+      "sha256": "2836420887d38c9efa2354074a9d5c11e037661c14b0c823b11c646963ebc9ff",
+      "bytes": 2636,
+      "dimensions": [
+        [
+          48,
+          48
+        ]
+      ]
+    },
+    "android/mipmap-xhdpi/ic_launcher.png": {
+      "sha256": "c27ee06f4ec7d2987ee482c8ee01ee829f890d29d2c6b5e90c92ffc5c133c0d6",
+      "bytes": 5300,
+      "dimensions": [
+        [
+          96,
+          96
+        ]
+      ]
+    },
+    "android/mipmap-xhdpi/ic_launcher_foreground.png": {
+      "sha256": "692f7c9dd7f4f5d6d6d2f3a369ce3d18d6ae766545bb400cbe36e0c61807499b",
+      "bytes": 13388,
+      "dimensions": [
+        [
+          216,
+          216
+        ]
+      ]
+    },
+    "android/mipmap-xhdpi/ic_launcher_round.png": {
+      "sha256": "6cb39ec65705bae62eb865ae75745a8678a3424ee323bf8d23c0e7530f6c241a",
+      "bytes": 6780,
+      "dimensions": [
+        [
+          96,
+          96
+        ]
+      ]
+    },
+    "android/mipmap-xxhdpi/ic_launcher.png": {
+      "sha256": "3d3ceddb00bdc031b10003f0ab5a74d9769849a877eb884db3e4f8ffdb49a3ef",
+      "bytes": 9516,
+      "dimensions": [
+        [
+          144,
+          144
+        ]
+      ]
+    },
+    "android/mipmap-xxhdpi/ic_launcher_foreground.png": {
+      "sha256": "00160e5f0285fec72c7a6221920654ca39fbe7656c581eb6704deecac5ff6ecb",
+      "bytes": 24387,
+      "dimensions": [
+        [
+          324,
+          324
+        ]
+      ]
+    },
+    "android/mipmap-xxhdpi/ic_launcher_round.png": {
+      "sha256": "2906479e8329e583dba9f780eeb8e79807ffab81f60d0e5b6ec2c4635149fb31",
+      "bytes": 11988,
+      "dimensions": [
+        [
+          144,
+          144
+        ]
+      ]
+    },
+    "android/mipmap-xxxhdpi/ic_launcher.png": {
+      "sha256": "05b655a4da5a497bd96757a8bc39b474637e548e48cfa0ced42254dba11cbcc6",
+      "bytes": 14557,
+      "dimensions": [
+        [
+          192,
+          192
+        ]
+      ]
+    },
+    "android/mipmap-xxxhdpi/ic_launcher_foreground.png": {
+      "sha256": "b871c01f4ecfb7cf8e999a51cbc4bdd07b9b254ee2f3a2ede8a96b9d9eb6ee0d",
+      "bytes": 36853,
+      "dimensions": [
+        [
+          432,
+          432
+        ]
+      ]
+    },
+    "android/mipmap-xxxhdpi/ic_launcher_round.png": {
+      "sha256": "a7d6cd1d130a7c2a2502b3da8165f6d9a91b8a4bb9f22005e6960fec07d73cca",
+      "bytes": 17837,
+      "dimensions": [
+        [
+          192,
+          192
+        ]
+      ]
+    },
+    "apple-icon.png": {
+      "sha256": "a185470bd0b5f470116323e566807bf04e18190335e4ce87df3559a03f593620",
+      "bytes": 13331,
+      "dimensions": [
+        [
+          180,
+          180
+        ]
+      ]
+    },
+    "expressions/body.webp": {
+      "sha256": "5d057d741d3156758c18d437b0fdc525dfae4efe1484b622a2c0dfe75f683728",
+      "bytes": 8870,
+      "dimensions": [
+        [
+          512,
+          512
+        ]
+      ]
+    },
+    "expressions/eyes-closed.webp": {
+      "sha256": "544546578cf79d7166c2dc028963b8b0324e11ac1729929f77fa4dfd25b68633",
+      "bytes": 1162,
+      "dimensions": [
+        [
+          512,
+          512
+        ]
+      ]
+    },
+    "expressions/eyes-gaze.webp": {
+      "sha256": "d554c5b5460e97532547f1f35d0335d6c948c42fbf9882f3f626baba1a667a77",
+      "bytes": 2224,
+      "dimensions": [
+        [
+          512,
+          512
+        ]
+      ]
+    },
+    "expressions/eyes-half.webp": {
+      "sha256": "19a079d69e3c62b5fd813a8bab7dbaac8bdb7fd5b64b8a74de594ba58748915c",
+      "bytes": 1856,
+      "dimensions": [
+        [
+          512,
+          512
+        ]
+      ]
+    },
+    "expressions/eyes-open.webp": {
+      "sha256": "2130953db74b05338ae32a4fc12ed64733c74fbba0c5ec4af91df9d411446bea",
+      "bytes": 2252,
+      "dimensions": [
+        [
+          512,
+          512
+        ]
+      ]
+    },
+    "expressions/ring-back.webp": {
+      "sha256": "a7f4e9ff5858d713fac145ae2c52dc3fbca6426634007b16be82df3184a8f3c9",
+      "bytes": 5918,
+      "dimensions": [
+        [
+          512,
+          512
+        ]
+      ]
+    },
+    "expressions/ring-front.webp": {
+      "sha256": "22a5fd39a7284bc24a84c6c5fe4cbbc90280fbc61c36797ee88e119507ae5181",
+      "bytes": 7186,
+      "dimensions": [
+        [
+          512,
+          512
+        ]
+      ]
+    },
+    "favicon-16.png": {
+      "sha256": "864deb47506e6f7e64e04634a3266b319c08e421290abe5cc68b6daa491de9d8",
+      "bytes": 569,
+      "dimensions": [
+        [
+          16,
+          16
+        ]
+      ]
+    },
+    "favicon-32.png": {
+      "sha256": "6d720749d1f9b0a097b42a6c1200371c194614ce8fe511cd8426ed772f830486",
+      "bytes": 1496,
+      "dimensions": [
+        [
+          32,
+          32
+        ]
+      ]
+    },
+    "favicon-48.png": {
+      "sha256": "31172a77273f66c30c5dec73013fb606bbab8f89ab42a39f36f994d4e6128187",
+      "bytes": 2388,
+      "dimensions": [
+        [
+          48,
+          48
+        ]
+      ]
+    },
+    "favicon.ico": {
+      "sha256": "0f86701005c7185cd0f739d0e0afe2fa6851cb271574059e5a007efd3b2362c9",
+      "bytes": 4507,
+      "dimensions": [
+        [
+          16,
+          16
+        ],
+        [
+          32,
+          32
+        ],
+        [
+          48,
+          48
+        ]
+      ]
+    },
+    "hero-1400.png": {
+      "sha256": "1a5b08856334e0a82d82eec5a41f023261bb794debe18ef56f75c089ff3445d0",
+      "bytes": 310865,
+      "dimensions": [
+        [
+          1400,
+          1400
+        ]
+      ]
+    },
+    "hero-1400.webp": {
+      "sha256": "0cc0d4f79ebc8d1664f2f4a6d86035c69ce7ff8f4fffaf4cfa38f76aae769d19",
+      "bytes": 38170,
+      "dimensions": [
+        [
+          1400,
+          1400
+        ]
+      ]
+    },
+    "hero-800.png": {
+      "sha256": "af8bb3cffb39f7529c433e484eee6c741b7a5a82ccaeeb7825f85bcd2f28889b",
+      "bytes": 137047,
+      "dimensions": [
+        [
+          800,
+          800
+        ]
+      ]
+    },
+    "hero-800.webp": {
+      "sha256": "bab5b9b5fcaac04209d2a0fc421f4b4f5dbef3a1b5f78fc310ce01d3120ff510",
+      "bytes": 17318,
+      "dimensions": [
+        [
+          800,
+          800
+        ]
+      ]
+    },
+    "icon-192.png": {
+      "sha256": "2de617ed0481524d4d39097c8c5d37278c499a137a5bc5a9c1ab29f5ff5016de",
+      "bytes": 22704,
+      "dimensions": [
+        [
+          192,
+          192
+        ]
+      ]
+    },
+    "icon-512.png": {
+      "sha256": "f8868bb38b6f1156f70446e144af985a904dfca5527a5c8b2620e9aac1cc9b7d",
+      "bytes": 91056,
+      "dimensions": [
+        [
+          512,
+          512
+        ]
+      ]
+    },
+    "ios/AppIcon-1024.png": {
+      "sha256": "d987762b653cc00734a064b02219ff778ff50cf0e7d64bf7a5051cde7697be78",
+      "bytes": 169665,
+      "dimensions": [
+        [
+          1024,
+          1024
+        ]
+      ]
+    },
+    "maskable-512.png": {
+      "sha256": "0b7546ccddfbe6ce8f1d3f263770fe55822e81d6e169214068d735e4d7dcbf9c",
+      "bytes": 54660,
+      "dimensions": [
+        [
+          512,
+          512
+        ]
+      ]
+    },
+    "perla-iris-16.svg": {
+      "sha256": "53e30e5deab99add4615063c003ea0ef331cb3eed4997fecc5d04413e8e0cb16",
+      "bytes": 746,
+      "dimensions": [
+        [
+          16,
+          16
+        ]
+      ]
+    },
+    "perla-iris-32.svg": {
+      "sha256": "81ea0f0e771439ccf63a87f1c3581091d5a55a16af461d86d31ee2f57ba56a2e",
+      "bytes": 1007,
+      "dimensions": [
+        [
+          32,
+          32
+        ]
+      ]
+    },
+    "perla-iris.svg": {
+      "sha256": "83d4a6122ae3e94b3faaf51c5015e58b3623f7020f6213b48f25a89bfcc6d34b",
+      "bytes": 2563,
+      "dimensions": [
+        [
+          64,
+          64
+        ]
+      ]
+    }
+  },
+  "evidence": {
+    "strip-16-32-48-180-512.png": {
+      "sha256": "baaac279604a3af5e287039fbebd42ea4a4f98ad2854a0ea444893ee79a2d8b6",
+      "bytes": 241253,
+      "dimensions": [
+        [
+          1190,
+          1554
+        ]
+      ]
+    },
+    "expression-sheet.png": {
+      "sha256": "3e08c5d74e9aa51bd630f41ccf6a0364043a5af5ffa4fd84836fe515c0cbd9a4",
+      "bytes": 438927,
+      "dimensions": [
+        [
+          1190,
+          1891
+        ]
+      ]
+    }
+  }
+}
