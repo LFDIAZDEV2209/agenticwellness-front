@@ -56,6 +56,7 @@ import {
   PieChart,
   Trophy,
   Pill,
+  ReceiptText,
 } from "lucide-react";
 
 export interface NavItem {
@@ -199,6 +200,14 @@ export const navModules: NavModule[] = [
         color: "#F59E0B",
         hidden: true,
         permission: "Prescriptions.View",
+      },
+      {
+        // KAN-189 · Solo lectura; Auth exige el mismo permiso en el token.
+        label: "Suscripciones",
+        href: "/subscriptions",
+        icon: ReceiptText,
+        color: "#B45309",
+        permission: "System.AdminSettings",
       },
       {
         label: "Roles y permisos",
@@ -786,6 +795,12 @@ export function getBreadcrumbSegments(
   if (/^\/employees\/[^/]+$/.test(pathname)) {
     segments.push({ label: "Profesionales", href: "/employees" });
     segments.push({ label: "Detalle de profesional" });
+    return segments;
+  }
+
+  if (pathname.startsWith("/subscriptions/")) {
+    segments.push({ label: "Suscripciones", href: "/subscriptions" });
+    segments.push({ label: "Detalle de suscripción" });
     return segments;
   }
 
