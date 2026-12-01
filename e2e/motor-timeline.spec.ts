@@ -5,6 +5,42 @@ import { foreignProfilePatientId, mockProfile360Http, profilePatientId } from ".
 const profile = `/patients/${profilePatientId}/360`;
 const timeline = `${profile}/motor-timeline`;
 const api = `**/api/v1/program/erp/patients/${profilePatientId}/motor-timeline`;
+
+test("corrige una sesión desde el ERP contra HTTP y PostgreSQL @real-session", async ({ page }) => {
+  const localApi = process.env.COP_KAN151_SESSIONS_API;
+  const token = process.env.COP_KAN151_SESSIONS_TOKEN;
+  const patient = process.env.COP_KAN151_SESSIONS_PATIENT;
+  test.skip(!localApi || !token || !patient, "Requiere el fixture aislado de Motor365TimelinePostgresTests");
+  const server = new URL(localApi!);
+  expect(server.hostname).toBe("127.0.0.1");
+  await mockProfile360Http(page, { permissions: ["Patients.View", "Program.Profile360View", "Program.ExerciseSessionView", "Program.ExerciseSessionManage"] });
+  await page.route(`${api}/sessions**`, async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const response = await route.fetch({
+      url: server.origin + url.pathname.replace(profilePatientId, patient!) + url.search,
+      headers: { ...request.headers(), authorization: `Bearer ${token}` },
+      maxRedirects: 0,
+    });
+    await route.fulfill({ response });
+  });
+  await page.route(`${api}?*`, route => route.fulfill({ json: { events: [], page: 1, hasNext: false } }));
+  await page.goto(timeline);
+  const section = page.getByRole("region", { name: "Sesiones de ejercicio del equipo" });
+  const card = section.getByRole("listitem").filter({ hasText: "Día 14" });
+  await expect(card).toContainText("18 min");
+  await card.getByRole("button", { name: "Ver o corregir" }).click();
+  const dialog = page.getByRole("dialog", { name: "Sesión del día 14" });
+  await expect(dialog.getByRole("region", { name: "Registrado por la persona en la app" })).toContainText("Ejercicio completado: No");
+  await dialog.getByRole("button", { name: "Corregir sesión" }).click();
+  await dialog.getByLabel("Duración real (min)").fill("19");
+  await dialog.getByLabel("Motivo de la corrección").fill("Corrección desde el navegador QA.");
+  await dialog.getByRole("button", { name: "Guardar corrección" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(card).toContainText("19 min");
+  await page.reload();
+  await expect(card).toContainText("19 min");
+});
 const example = {
   id: "086946a7-0ce9-4ccf-a07c-caaa771a184a",
   day: 14, kind: "ajuste", occurredAt: "2026-11-12T14:00:00Z", planVersion: 8,

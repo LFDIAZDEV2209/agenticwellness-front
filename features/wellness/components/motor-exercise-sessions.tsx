@@ -363,7 +363,7 @@ function SessionDialog({ patientId, initialDay, fromCard, mayWrite, labels, onCl
             </fieldset>
             {correction && <div className="grid gap-1">
               <label htmlFor="session-reason" className="font-medium">{t("Motivo de la corrección")}</label>
-              <Textarea id="session-reason" rows={3} disabled={saving} value={draft.reason} onChange={event => update({ reason: event.target.value })}
+              <Textarea id="session-reason" rows={3} maxLength={500} disabled={saving} value={draft.reason} onChange={event => update({ reason: event.target.value })}
                 aria-invalid={Boolean(attempted && problems.reason)} aria-describedby={attempted && problems.reason ? "session-reason-error" : undefined} />
               {attempted && problems.reason && <p id="session-reason-error" className="text-xs text-destructive">{problems.reason}</p>}
             </div>}
