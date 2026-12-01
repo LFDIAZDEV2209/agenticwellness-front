@@ -48,7 +48,7 @@ test("delivery at the local time, inbox navigation, snooze and cancellation", as
     await Promise.all([staff.goto("http://127.0.0.1:3100/login"), patient.goto("http://127.0.0.1:5188")]);
     await staff.locator("#email").fill(fixture.accounts.manager.login);
     await staff.locator("#password").fill(fixture.accounts.manager.password);
-    await staff.getByRole("slider", { name: "Comencemos", exact: true }).press("End");
+    await staff.getByRole("button", { name: "Comencemos", exact: true }).click();
     await expect(staff).toHaveURL(/\/dashboard/);
     const authenticated = patient.waitForRequest(req => req.url().includes("/notifications?") && !!req.headers().authorization);
     await patient.locator("#login-id input").fill(fixture.accounts.patient.documentNumber);

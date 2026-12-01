@@ -41,7 +41,7 @@ try {
   await page.goto(origin.origin + "/login");
   await page.locator("#email").fill(account.login);
   await page.locator("#password").fill(readQaPassword(account.credentialTarget));
-  await page.getByRole("slider", { name: "Comencemos", exact: true }).press("End");
+  await page.getByRole("button", { name: "Comencemos", exact: true }).click();
   await page.waitForURL(/\/dashboard/);
   stage = "profile";
   await page.goto(`${origin.origin}/patients/${fixture.patientId}/360`);

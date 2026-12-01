@@ -15,7 +15,7 @@ try {
   await page.goto("http://127.0.0.1:3160/login");
   await page.locator("#email").fill(fixture.accounts.manager.login);
   await page.locator("#password").fill(fixture.accounts.manager.password);
-  await page.getByRole("slider", { name: "Comencemos", exact: true }).press("End");
+  await page.getByRole("button", { name: "Comencemos", exact: true }).click();
   await expect(page).toHaveURL(/dashboard/, { timeout: 60_000 });
   await page.goto("http://127.0.0.1:3160/medications/" + fixture.patientId);
   await page.getByRole("button", { name: "Nuevo tratamiento", exact: true }).click();

@@ -85,9 +85,7 @@ async function erpLogin(
   await page.goto(erp + "/login");
   await page.locator("#email").fill(f.accounts[role].login);
   await page.locator("#password").fill(f.accounts[role].password);
-  const slider = page.getByRole("slider", { name: "Comencemos", exact: true });
-  await slider.focus();
-  await slider.press("End");
+  await page.getByRole("button", { name: "Comencemos", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard/);
 }
 async function appLogin(page: Page, f: Fixture) {

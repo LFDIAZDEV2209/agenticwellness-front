@@ -1,65 +1,116 @@
-import { cn } from "@/lib/utils";
+"use client";
 
-/**
- * Orbe de marca de Agentic Wellness a gran escala para el panel del login.
- * Reproduce la geometría y los degradados exactos de
- * `public/brand/agentic-wellness-symbol.svg` (copia de
- * `agenticwellness-web/public/logo-symbol.svg`); se dibuja inline solo para poder
- * animar por separado el orbe y el anillo (clases `aw-orb` y `aw-ring` en
- * globals.css, activas únicamente con `prefers-reduced-motion: no-preference`).
- * Es decorativo: el nombre de la marca ya está en el lockup del formulario.
- */
-export function BrandOrb({ className }: { className?: string }) {
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+
+const assets = "/brand/perla-iris";
+const names = ["ring-back", "body", "eyes-open", "eyes-half", "eyes-closed", "eyes-gaze", "ring-front"] as const;
+const preference = "(prefers-reduced-motion: no-preference)";
+
+function subscribe(listener: () => void) {
+  const media = matchMedia(preference);
+  media.addEventListener("change", listener);
+  return () => media.removeEventListener("change", listener);
+}
+
+function ExpressionLayers({ onFailure }: { onFailure: () => void }) {
+  const loaded = useRef(new Set<string>());
+  const [ready, setReady] = useState(false);
   return (
-    <svg
-      viewBox="0 0 64 64"
-      fill="none"
-      aria-hidden="true"
-      focusable="false"
-      className={cn("overflow-visible", className)}
-    >
-      <defs>
-        <radialGradient id="aw-orb-core" cx="38%" cy="32%" r="72%">
-          <stop offset="0" stopColor="#f5f3ff" />
-          <stop offset=".32" stopColor="#a78bfa" />
-          <stop offset=".62" stopColor="#4f46e5" />
-          <stop offset="1" stopColor="#1e1b4b" />
-        </radialGradient>
-        <linearGradient
-          id="aw-orb-ring"
-          x1="6"
-          y1="40"
-          x2="58"
-          y2="22"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop stopColor="#d946ef" />
-          <stop offset=".5" stopColor="#6366f1" />
-          <stop offset="1" stopColor="#22d3ee" />
-        </linearGradient>
-      </defs>
-      <g className="aw-orb">
-        <circle cx="32" cy="31" r="19" fill="url(#aw-orb-core)" />
-        <path
-          d="M24.5 31.5c1.2-2 3.6-2 4.8 0M34.7 31.5c1.2-2 3.6-2 4.8 0"
-          stroke="#ecfeff"
-          strokeWidth="2.4"
-          strokeLinecap="round"
+    <div className="presence-layers" data-ready={ready || undefined}>
+      {names.map((name) => (
+        /* eslint-disable-next-line @next/next/no-img-element -- Capas canónicas ya comprimidas y en el mismo encuadre. */
+        <img
+          key={name}
+          data-layer={name}
+          src={`${assets}/expressions/${name}.webp`}
+          alt=""
+          width={512}
+          height={512}
+          loading="lazy"
+          decoding="async"
+          fetchPriority="low"
+          onLoad={() => {
+            loaded.current.add(name);
+            if (loaded.current.size === names.length) setReady(true);
+          }}
+          onError={onFailure}
         />
-      </g>
-      <g className="aw-ring">
-        <ellipse
-          cx="32"
-          cy="36"
-          rx="28"
-          ry="8.5"
-          transform="rotate(-14 32 36)"
-          stroke="url(#aw-orb-ring)"
-          strokeWidth="3.2"
-          strokeDasharray="120 26"
-          strokeLinecap="round"
-        />
-      </g>
-    </svg>
+      ))}
+      <span className="presence-ring-sheen" />
+    </div>
+  );
+}
+
+export function BrandOrb() {
+  const stage = useRef<HTMLDivElement>(null);
+  const [baseLoaded, setBaseLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const animate = useSyncExternalStore(subscribe, () => matchMedia(preference).matches, () => false);
+
+  useEffect(() => {
+    const orb = stage.current;
+    const scene = orb?.closest(".presence-login");
+    if (!animate || !baseLoaded || failed || !orb || !scene) return;
+
+    let next: ReturnType<typeof setTimeout>;
+    let end: ReturnType<typeof setTimeout>;
+    const blink = () => {
+      next = setTimeout(() => {
+        orb.setAttribute("data-blink", "");
+        end = setTimeout(() => {
+          orb.removeAttribute("data-blink");
+          blink();
+        }, 150);
+      }, 4000 + Math.random() * 5000);
+    };
+    blink();
+
+    const fine = matchMedia("(hover: hover) and (pointer: fine)");
+    const reset = () => {
+      orb.style.removeProperty("--orb-x");
+      orb.style.removeProperty("--orb-y");
+    };
+    const move = (event: Event) => {
+      if (!fine.matches || !(event instanceof PointerEvent) || event.pointerType !== "mouse") return;
+      const { left, top, width, height } = scene.getBoundingClientRect();
+      orb.style.setProperty("--orb-x", `${(event.clientX - left) / width * 2 - 1}`);
+      orb.style.setProperty("--orb-y", `${(event.clientY - top) / height * 2 - 1}`);
+    };
+    scene.addEventListener("pointermove", move, { passive: true });
+    scene.addEventListener("pointerleave", reset);
+    fine.addEventListener("change", reset);
+    return () => {
+      clearTimeout(next);
+      clearTimeout(end);
+      orb.removeAttribute("data-blink");
+      reset();
+      fine.removeEventListener("change", reset);
+      scene.removeEventListener("pointermove", move);
+      scene.removeEventListener("pointerleave", reset);
+    };
+  }, [animate, baseLoaded, failed]);
+
+  return (
+    <div ref={stage} className="presence-orb" data-expression-fallback={failed || undefined} aria-hidden="true">
+      <span className="presence-orb-shadow" />
+      <div className="presence-orb-frame">
+        <picture className="presence-orb-base">
+          <source type="image/webp" srcSet={`${assets}/hero-800.webp 800w, ${assets}/hero-1400.webp 1400w`} sizes="(min-width: 1024px) min(46vw, 640px), 232px" />
+          <source type="image/png" srcSet={`${assets}/hero-800.png 800w, ${assets}/hero-1400.png 1400w`} sizes="(min-width: 1024px) min(46vw, 640px), 232px" />
+          <img
+            src={`${assets}/hero-800.png`}
+            width={800}
+            height={800}
+            alt=""
+            fetchPriority="high"
+            ref={(image) => {
+              if (image?.complete && image.naturalWidth) setBaseLoaded(true);
+            }}
+            onLoad={() => setBaseLoaded(true)}
+          />
+        </picture>
+        {animate && baseLoaded && !failed && <ExpressionLayers onFailure={() => setFailed(true)} />}
+      </div>
+    </div>
   );
 }
