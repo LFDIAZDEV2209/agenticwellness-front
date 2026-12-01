@@ -85,7 +85,7 @@ export default function LoginPage() {
               <ExpiredBanner />
             </Suspense>
 
-            <form onSubmit={handleSubmit} className="presence-form" aria-busy={submitting}>
+            <form method="post" onSubmit={handleSubmit} className="presence-form" aria-busy={submitting}>
               <div className="presence-field">
                 <Label htmlFor="email">{t("Correo electrónico")}</Label>
                 <div className="presence-control">

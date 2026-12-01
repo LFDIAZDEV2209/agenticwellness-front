@@ -77,6 +77,7 @@ for (const trigger of ["click", "Enter"] as const) {
       await fillLogin(page);
       const button = submit(page);
       await expect(page.locator('form button[type="submit"]')).toHaveCount(1);
+      await expect(page.locator("form")).toHaveAttribute("method", "post");
       if (trigger === "click") await button.click();
       else await page.locator("#password").press("Enter");
       await expect(page.getByRole("button", { name: "Verificando credenciales..." })).toBeDisabled();
@@ -100,11 +101,17 @@ for (const trigger of ["click", "Enter"] as const) {
 }
 
 test("login exitoso sigue redirigiendo al dashboard", async ({ page }) => {
+  const session = { accessToken: "token-qa", tokenType: "Bearer", expiresIn: 3600 };
+  let signedIn = false;
+  await page.route("**/api/auth/refresh", (route) => signedIn
+    ? route.fulfill({ json: session })
+    : route.fallback());
   await page.route("**/api/v1/**", (route) => route.fulfill({ json: [] }));
   await page.route("**/api/auth/me/preferences", (route) => route.fulfill({ json: { lang: "es", accentColor: null } }));
-  await page.route(loginRoute, (route) => route.fulfill({
-    json: { accessToken: "token-qa", tokenType: "Bearer", expiresIn: 3600 },
-  }));
+  await page.route(loginRoute, (route) => {
+    signedIn = true;
+    return route.fulfill({ json: session });
+  });
   await page.route("**/api/auth/me", (route) => route.fulfill({
     json: { id: "qa", email: "nadie@example.com", firstName: "QA", lastName: "Local", roles: ["Admin"], permissions: [] },
   }));
