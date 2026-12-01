@@ -1,8 +1,7 @@
 /**
  * Paleta curada de colores de acento. Única fuente de verdad de la UI: el
- * valor persistido (localStorage `copp-accent` + `auth.UserPreferences`) es
- * el HEX; el provider lo aplica como `--accent-color` inline en <html> y el
- * resto de tokens (primary/soft/strong/ring/sidebar) se derivan en CSS.
+ * El valor persistido (localStorage `copp-accent` + `auth.UserPreferences`)
+ * sigue siendo un HEX. El slug navy y su antiguo HEX resuelven a Iris.
  *
  * `foreground` define el color de texto sobre el acento (WCAG AA): "light"
  * para acentos oscuros, "dark" para acentos claros (ej. Ámbar).
@@ -18,11 +17,15 @@ export interface AccentColorOption {
   foreground: "light" | "dark";
 }
 
+export const DEFAULT_ACCENT = "#4A3FD0";
+export const LEGACY_NAVY_ACCENT = "#023467";
+export const ACCENT_STORAGE_KEY = "copp-accent";
+
 export const ACCENT_COLORS: AccentColorOption[] = [
   {
     key: "navy",
-    name: "Navy Agentic Wellness IA",
-    hex: "#023467",
+    name: "Iris",
+    hex: DEFAULT_ACCENT,
     foreground: "light",
   },
   { key: "indigo", name: "Índigo", hex: "#4B0082", foreground: "light" },
@@ -32,13 +35,16 @@ export const ACCENT_COLORS: AccentColorOption[] = [
   { key: "ambar", name: "Ámbar", hex: "#F59E0B", foreground: "dark" },
 ];
 
-/** Acento por defecto: el navy oficial de la paleta COPP-ADRESD. */
-export const DEFAULT_ACCENT = "#023467";
-
-export const ACCENT_STORAGE_KEY = "copp-accent";
-
 export const PRIMARY_FOREGROUND_LIGHT = "#FFFFFF";
 export const PRIMARY_FOREGROUND_DARK = "#0B1420";
+
+export function normalizeAccent(value: string | null | undefined) {
+  if (!value) return null;
+  if (value.toLowerCase() === "navy" || value === LEGACY_NAVY_ACCENT) {
+    return DEFAULT_ACCENT;
+  }
+  return /^#[0-9a-f]{6}$/i.test(value) ? value.toUpperCase() : null;
+}
 
 /** Acentuado activo desde su hex (null si el hex no está en la paleta). */
 export function findAccentOption(hex: string): AccentColorOption | null {

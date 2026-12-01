@@ -51,7 +51,7 @@ export function RecentActivityCard({ data }: RecentActivityCardProps) {
                 className="group grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 border-b border-border/60 py-3 first:pt-0 last:border-0 @min-[600px]/feed:grid-cols-[2rem_minmax(0,1fr)_auto]"
               >
                 <div className="relative shrink-0">
-                  <div className="bg-brand-gradient flex size-8 items-center justify-center rounded-full text-[10px] font-bold text-white">
+                  <div className="flex size-8 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
                     {event.initials}
                   </div>
                   <span className="absolute -right-0.5 -bottom-0.5 flex size-3.5 items-center justify-center rounded-full border border-border bg-card">
@@ -65,7 +65,7 @@ export function RecentActivityCard({ data }: RecentActivityCardProps) {
                   <span className="text-[12.5px] [overflow-wrap:anywhere] font-medium text-foreground">
                     {event.user}
                   </span>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {t(
                       (
                         {
@@ -82,7 +82,7 @@ export function RecentActivityCard({ data }: RecentActivityCardProps) {
                   title={new Date(event.time).toLocaleString(
                     lang === "en" ? "en-US" : "es-CO",
                   )}
-                  className="col-start-2 text-[11px] text-muted-foreground @min-[600px]/feed:col-start-auto @min-[600px]/feed:text-right"
+                  className="col-start-2 text-xs text-muted-foreground @min-[600px]/feed:col-start-auto @min-[600px]/feed:text-right"
                 >
                   {new Date(event.time).toLocaleString(
                     lang === "en" ? "en-US" : "es-CO",

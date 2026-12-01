@@ -108,7 +108,7 @@ export function CatalogPage() {
               size="sm"
               onClick={() => setEditor({ id: null })}
               variant="outline"
-              className="border-white/25 bg-white/15 text-white hover:bg-white/25 hover:text-white"
+              className="border-input bg-muted text-foreground hover:bg-secondary hover:text-foreground"
             >
               <Plus data-icon="inline-start" />
               {t("Nuevo test")}
@@ -163,7 +163,7 @@ export function CatalogPage() {
                 }
               >
                 <SelectTrigger
-                  className="h-8 w-44 border-white/25 bg-white/15 text-white data-placeholder:text-white/70 [&>svg]:text-white/70"
+                  className="h-8 w-44 border-input bg-muted text-foreground data-placeholder:text-muted-foreground [&>svg]:text-muted-foreground"
                   aria-label={t("Filtrar por categoría")}
                 >
                   <SelectValue>
@@ -186,7 +186,7 @@ export function CatalogPage() {
               <Button
                 variant="outline"
                 size="sm"
-                className="border-white/25 bg-white/15 text-white hover:bg-white/25 hover:text-white"
+                className="border-input bg-muted text-foreground hover:bg-secondary hover:text-foreground"
                 onClick={() => setOnlyActive((v) => !v)}
                 aria-pressed={onlyActive}
               >

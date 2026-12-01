@@ -24,7 +24,7 @@ async function noPageOverflow(page: Page) {
   ).toBe(true);
 }
 
-test("desktop: Copp colours, one work surface and stable chrome", async ({
+test("desktop: Iris selection, neutral surfaces and stable chrome", async ({
   page,
 }) => {
   await mockPatientsHttp(page);
@@ -39,18 +39,17 @@ test("desktop: Copp colours, one work surface and stable chrome", async ({
   const background = await nav.evaluate(
     (node) => getComputedStyle(node.closest("aside") ?? node).backgroundColor,
   );
-  expect(background, "keep Copp's original light navigation surface").toBe(
+  expect(background, "light navigation surface").toBe(
     "rgb(255, 255, 255)",
   );
   const selected = nav.locator('a[aria-current="page"]');
-  const brandGradient = await page
+  const header = page
     .getByRole("heading", { name: "Personas", exact: true })
-    .evaluate(
-      (el) =>
-        getComputedStyle(el.parentElement!.parentElement!).backgroundImage,
-    );
-  expect(brandGradient).toContain("linear-gradient");
-  await expect(selected).toHaveCSS("background-image", brandGradient);
+    .locator("xpath=ancestor::header[@data-slot='page-header']");
+  await expect(header).toHaveCSS("background-image", "none");
+  await expect(header).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(selected).toHaveCSS("background-color", "rgb(236, 235, 253)");
+  await expect(selected).toHaveCSS("color", "rgb(58, 47, 174)");
   const create = page.getByRole("button", {
     name: "Nueva persona",
     exact: true,
@@ -122,8 +121,8 @@ test("filters, pagination and geographic context survive shell changes", async (
     .toBeLessThan(1.5);
   expect(
     (await brand.locator("img").boundingBox())!.width,
-    "The original logo remains readable with its transparent margins",
-  ).toBeGreaterThanOrEqual(48);
+    "The orb keeps the 40 px size established by the brand layout",
+  ).toBe(40);
   await capture(page, "desktop-collapsed");
   await page.locator("aside").hover();
   await expect(page.locator("aside")).toHaveCSS("width", "256px");

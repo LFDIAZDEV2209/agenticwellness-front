@@ -41,11 +41,11 @@ export function DashboardMetric({
         <h2 className="text-[11px] leading-3.5 font-semibold uppercase tracking-[0.02em] text-muted-foreground">
           {label}
         </h2>
-        <p className="text-2xl leading-7 font-bold tracking-tight text-primary-soft-foreground tabular-nums">
+        <p className="text-2xl leading-7 font-bold tracking-tight text-foreground tabular-nums">
           {value}
         </p>
         {context && (
-          <p className="text-[10px] leading-3.5 text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {context}
           </p>
         )}

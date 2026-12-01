@@ -444,7 +444,6 @@ export function UsersPageContent() {
                   <Button
                     size="sm"
                     onClick={() => router.push("/people/new")}
-                    className="bg-brand-gradient text-white shadow-md shadow-brand-navy/25 transition-all hover:opacity-95 hover:shadow-lg motion-safe:hover:-translate-y-0.5"
                   >
                     <Plus data-icon="inline-start" />
                     {t("Nuevo usuario")}
@@ -540,7 +539,7 @@ export function UsersPageContent() {
                     <button
                       type="button"
                       onClick={clearSelection}
-                      className="rounded-md px-2 py-1 text-[11px] font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                      className="rounded-md px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                     >
                       {t("Limpiar selección")}
                     </button>
@@ -890,7 +889,6 @@ function EmptyState({
           <Button
             size="sm"
             onClick={onCreate}
-            className="bg-brand-gradient text-white hover:opacity-95"
           >
             <Plus data-icon="inline-start" />
             {t("Nuevo usuario")}

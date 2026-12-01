@@ -977,7 +977,7 @@ function StepReview({
               type="button"
               variant="ghost"
               size="sm"
-              className="border border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+              className="border border-input bg-muted text-foreground hover:bg-secondary hover:text-foreground"
               onClick={onDownloadCsv}
             >
               <Download className="size-3.5" />

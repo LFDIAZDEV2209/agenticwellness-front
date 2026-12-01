@@ -92,13 +92,13 @@ export function AppointmentsGeoMap({
             >
               <ToggleGroupItem
                 value="count"
-                className="data-pressed:bg-white data-pressed:text-[var(--sidebar)]"
+                className="data-pressed:bg-primary-soft data-pressed:text-primary-soft-foreground data-pressed:ring-1 data-pressed:ring-inset data-pressed:ring-ring"
               >
                 {t("Cantidad")}
               </ToggleGroupItem>
               <ToggleGroupItem
                 value="pct"
-                className="data-pressed:bg-white data-pressed:text-[var(--sidebar)]"
+                className="data-pressed:bg-primary-soft data-pressed:text-primary-soft-foreground data-pressed:ring-1 data-pressed:ring-inset data-pressed:ring-ring"
               >
                 {t("Porcentaje")}
               </ToggleGroupItem>

@@ -105,7 +105,7 @@ export function EvaluationDetailPage({
         actions={
           <Link
             href={`/health-tests/pacientes/${patientId}`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 px-3 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-white/25"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-input bg-muted px-3 py-1.5 text-[12px] font-semibold text-foreground transition-colors hover:bg-secondary"
           >
             <ArrowLeft data-icon="inline-start" className="size-3.5" />
             {t("Volver al perfil de la persona")}

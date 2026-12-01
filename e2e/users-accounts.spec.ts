@@ -148,7 +148,7 @@ function segment(page: Page, name: RegExp) {
 
 async function openPatients(page: Page) {
   await page.goto("/users");
-  await segment(page, /^Pacientes/).click();
+  await segment(page, /^Personas/).click();
   await expect(
     page.getByRole("link", { name: /Ángel Rodríguez/ }),
   ).toBeVisible();
@@ -173,7 +173,7 @@ test("abre en Usuarios ERP con conteos globales y conserva las cuentas legadas",
   const erp = segment(page, /^Usuarios ERP/);
   await expect(erp).toHaveAttribute("aria-selected", "true");
   await expect(erp).toHaveText(/Usuarios ERP\s*2$/);
-  await expect(segment(page, /^Pacientes/)).toHaveText(/Pacientes\s*2$/);
+  await expect(segment(page, /^Personas/)).toHaveText(/Personas\s*2$/);
   await expect(segment(page, /^Todas las cuentas/)).toHaveText(
     /Todas las cuentas\s*4$/,
   );
@@ -188,7 +188,7 @@ test("abre en Usuarios ERP con conteos globales y conserva las cuentas legadas",
   await capture(page, "erp-1440");
 });
 
-test("Pacientes muestra ambos, documento, acceso y acciones de cuenta", async ({
+test("Personas muestra ambas cuentas, documento, acceso y acciones", async ({
   page,
 }) => {
   await mockAccounts(page);
@@ -197,7 +197,7 @@ test("Pacientes muestra ambos, documento, acceso y acciones de cuenta", async ({
   const erp = segment(page, /^Usuarios ERP/);
   await erp.focus();
   await erp.press("ArrowRight");
-  await expect(segment(page, /^Pacientes/)).toHaveAttribute(
+  await expect(segment(page, /^Personas/)).toHaveAttribute(
     "aria-selected",
     "true",
   );
@@ -216,10 +216,10 @@ test("Pacientes muestra ambos, documento, acceso y acciones de cuenta", async ({
   await expect(table.getByText("Sin correo", { exact: true })).toHaveCount(0);
   await expect(page).toHaveURL(/\/users\?cuentas=pacientes$/);
   await expect(
-    page.getByRole("heading", { name: "2 pacientes encontrados" }),
+    page.getByRole("heading", { name: "2 personas encontradas" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: /Ir a Pacientes/ }),
+    page.getByRole("link", { name: /Ir a Personas/ }),
   ).toHaveAttribute("href", "/patients");
   await expect(
     page.getByRole("button", { name: /Nuevo usuario|Importar masivamente/ }),
@@ -305,11 +305,11 @@ test("la búsqueda se conserva al cambiar de segmento y ?cuentas abre el segment
   await expect(
     page.getByRole("link", { name: /Isabel Naranjo/ }),
   ).toBeVisible();
-  await segment(page, /^Pacientes/).click();
+  await segment(page, /^Personas/).click();
   await expect(search).toHaveValue("isabel");
   await expect(
     page.getByRole("heading", {
-      name: "Ningún resultado para «isabel» en Pacientes",
+      name: "Ningún resultado para «isabel» en Personas",
     }),
   ).toBeVisible();
   await page

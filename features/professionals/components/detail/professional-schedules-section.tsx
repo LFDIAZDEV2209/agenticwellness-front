@@ -127,7 +127,7 @@ export function ProfessionalSchedulesSection({
                 <Button
                   size="sm"
                   variant="outline"
-                  className="border-white/40 bg-white/10 text-white hover:bg-white/20"
+                  className="border-input bg-muted text-foreground hover:bg-secondary"
                   onClick={startEdit}
                 >
                   <Pencil data-icon="inline-start" />

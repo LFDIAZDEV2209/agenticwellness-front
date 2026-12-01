@@ -170,7 +170,7 @@ export function UsersStats({ stats, filters, onStatFilter }: UsersStatsProps) {
                 {t(def.label)}
               </span>
               {stats ? (
-                <span className="text-xl leading-7 font-bold sm:text-2xl tabular-nums text-primary-soft-foreground">
+                <span className="text-xl leading-7 font-bold sm:text-2xl tabular-nums text-foreground">
                   {value}
                 </span>
               ) : (

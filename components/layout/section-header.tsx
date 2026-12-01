@@ -28,20 +28,19 @@ export function SectionHeader({
   className,
   accent,
 }: SectionHeaderProps) {
-  // primary lleva el gradiente completo de marca (el usuario lo prefiere); PageHeader usa el mismo
   const styles = {
     surface: "bg-card text-card-foreground px-5 py-4",
     primary:
-      "bg-brand-gradient min-h-[72px] text-white rounded-none px-5 py-3.5",
-    secondary: "bg-primary-soft text-foreground rounded-xl px-4 py-3",
+      "min-h-[72px] border-b border-border bg-surface px-5 py-3.5 text-foreground",
+    secondary: "bg-surface text-foreground rounded-xl px-4 py-3",
     tertiary: "bg-transparent text-foreground px-0 py-2",
     destructive: "bg-destructive text-destructive-foreground rounded-none px-4 py-3",
   };
 
   const iconStyles = {
     surface: "bg-primary-soft text-primary-soft-foreground",
-    primary: "border border-white/30 bg-white/10 text-white rounded-full",
-    secondary: "bg-primary/10 text-primary",
+    primary: "bg-primary-soft text-primary-soft-foreground",
+    secondary: "bg-primary-soft text-primary-soft-foreground",
     tertiary: "bg-muted text-muted-foreground",
     destructive: "bg-destructive-foreground/10 text-destructive-foreground",
   };
@@ -49,7 +48,7 @@ export function SectionHeader({
   const titleStyles = {
     surface: "text-[15px] font-semibold text-card-foreground",
     primary:
-      "text-[13px] leading-5 font-bold uppercase tracking-[0.02em] text-white",
+      "text-[13px] leading-5 font-bold uppercase tracking-[0.02em] text-foreground",
     secondary: "text-[13px] font-semibold text-foreground",
     tertiary: "text-[13px] font-semibold text-foreground",
     destructive: "text-[13px] font-bold text-destructive-foreground",
@@ -57,7 +56,7 @@ export function SectionHeader({
 
   const descStyles = {
     surface: "text-xs text-muted-foreground",
-    primary: "text-xs leading-5 text-white/85",
+    primary: "text-xs leading-5 text-muted-foreground",
     secondary: "text-[11px] text-muted-foreground",
     tertiary: "text-[11px] text-muted-foreground",
     destructive: "text-[11px] text-destructive-foreground",

@@ -29,13 +29,9 @@ const rangeIcons: Record<RangeKey, LucideIcon> = {
 export const toggleActiveClass =
   "aria-pressed:border-primary-strong aria-pressed:bg-primary-strong aria-pressed:text-primary-foreground aria-pressed:shadow-sm data-[state=on]:border-primary-strong data-[state=on]:bg-primary-strong data-[state=on]:text-primary-foreground data-[state=on]:shadow-sm";
 
-/** Estilo del item activo sobre header navy (píldora blanca con icono navy). */
-export const toggleActiveOnDarkClass =
-  "border-transparent aria-pressed:bg-white aria-pressed:text-[var(--sidebar)] aria-pressed:shadow-sm data-[state=on]:bg-white data-[state=on]:text-[var(--sidebar)] data-[state=on]:shadow-sm";
-
-/** Estilo del item inactivo sobre fondo del color principal (header del dashboard). */
-const rangeInactiveClass =
-  "border-transparent bg-white/10 text-primary-foreground hover:bg-white/20 hover:text-primary-foreground data-[state=off]:border-transparent data-[state=off]:bg-white/10 data-[state=off]:text-primary-foreground";
+/** El borde y el relleno identifican la opción activa sobre una cabecera neutra. */
+export const headerToggleClass =
+  "border-input bg-card text-foreground hover:bg-muted aria-pressed:border-ring aria-pressed:bg-primary-soft aria-pressed:text-primary-soft-foreground";
 
 /**
  * Selector de rango del dashboard (30/60/90 días). El item activo se resalta
@@ -68,9 +64,7 @@ export function RangeToggle({
           <ToggleGroupItem
             key={option.key}
             value={option.key}
-            className={
-              option.key === value ? toggleActiveClass : rangeInactiveClass
-            }
+            className={headerToggleClass}
           >
             <Icon data-icon="inline-start" />
             {t(option.label)}

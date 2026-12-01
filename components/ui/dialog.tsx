@@ -64,7 +64,7 @@ function DialogContent({
         data-slot="dialog-content"
         data-size={size}
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] min-w-0 w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto overscroll-contain rounded-2xl border border-brand-blue-soft/40 bg-popover p-6 text-sm text-popover-foreground shadow-2xl duration-200 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none motion-reduce:transition-none",
+          "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] min-w-0 w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-popover p-6 text-sm text-popover-foreground shadow-2xl duration-200 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none motion-reduce:transition-none",
           widths[size],
           className,
         )}
@@ -77,7 +77,7 @@ function DialogContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute top-3 right-3 size-11 rounded-xl border border-border bg-popover shadow-sm"
+                className="absolute top-3 right-3 size-11 rounded-xl border border-input bg-popover shadow-sm"
                 size="icon"
               />
             }
@@ -96,7 +96,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-header"
       className={cn(
-        "shrink-0 flex flex-col gap-2 rounded-xl border border-brand-blue-soft/25 bg-primary-soft/25 p-4",
+        "shrink-0 flex flex-col gap-2 rounded-xl border border-border bg-surface p-4",
         className,
         "pr-16",
       )}
@@ -132,7 +132,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "-mx-6 -mb-6 shrink-0 flex flex-col-reverse gap-3 rounded-b-2xl border-t border-border bg-muted/30 p-6 sm:flex-row sm:justify-end [&_button]:min-h-11",
+        "-mx-6 -mb-6 shrink-0 flex flex-col-reverse gap-3 rounded-b-2xl border-t border-border bg-surface p-6 sm:flex-row sm:justify-end [&_button]:min-h-11",
         className,
       )}
       {...props}

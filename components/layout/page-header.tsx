@@ -7,6 +7,7 @@ interface PageHeaderProps {
   icon: LucideIcon;
   leadingVisual?: React.ReactNode;
   actions?: React.ReactNode;
+  /** Compatibilidad con llamadas que aún declaran un tono de cabecera. */
   tone?: "brand" | "primary";
   /** Se conserva para compatibilidad; ambas composiciones comparten el lenguaje aprobado. */
   layout?: "attached" | "workspace";
@@ -19,24 +20,22 @@ export function PageHeader({
   icon: Icon,
   leadingVisual,
   actions,
-  tone = "brand",
   layout = "workspace",
   className,
 }: PageHeaderProps) {
   return (
-    <div
+    <header
       data-slot="page-header"
       data-layout={layout}
       className={cn(
-        "flex min-w-0 flex-wrap items-center gap-4 rounded-2xl px-5 py-4 text-white shadow-sm",
-        tone === "primary" ? "bg-primary" : "bg-brand-gradient",
+        "flex min-w-0 flex-wrap items-center gap-4 rounded-2xl border border-border bg-card px-5 py-4 text-card-foreground shadow-xs",
         className,
       )}
     >
       {leadingVisual ?? (
         <span
           aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10"
+          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-foreground"
         >
           <Icon className="size-5" />
         </span>
@@ -45,13 +44,13 @@ export function PageHeader({
         <h1 className="font-heading text-2xl leading-tight font-bold tracking-tight [overflow-wrap:anywhere]">
           {title}
         </h1>
-        <p className="text-sm leading-5 text-white/85">{description}</p>
+        <p className="text-sm leading-5 text-muted-foreground">{description}</p>
       </div>
       {actions && (
         <div className="flex min-w-0 w-full flex-wrap items-center gap-2 @min-[640px]/workspace:w-auto [&>div]:flex-wrap">
           {actions}
         </div>
       )}
-    </div>
+    </header>
   );
 }

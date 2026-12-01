@@ -18,7 +18,7 @@ function ScrollArea({
     >
       <ScrollAreaPrimitive.Viewport
         data-slot="scroll-area-viewport"
-        className="size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 [&>div]:!block [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.15)_transparent]"
+        className="size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 [&>div]:!block [scrollbar-width:thin] [scrollbar-color:var(--input)_transparent]"
       >
         {children}
       </ScrollAreaPrimitive.Viewport>
@@ -46,7 +46,7 @@ function ScrollBar({
     >
       <ScrollAreaPrimitive.Thumb
         data-slot="scroll-area-thumb"
-        className="relative flex-1 rounded-full bg-white/15 transition-colors hover:bg-white/25 active:bg-white/30"
+        className="relative flex-1 rounded-full bg-input transition-colors hover:bg-muted-foreground active:bg-foreground"
       />
     </ScrollAreaPrimitive.Scrollbar>
   );

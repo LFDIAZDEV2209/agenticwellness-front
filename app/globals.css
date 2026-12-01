@@ -27,6 +27,10 @@
   --color-aw-muted: var(--aw-muted);
   --color-aw-violet: var(--aw-violet);
   --color-aw-focus: var(--aw-focus);
+  --color-aw-action: var(--aw-action);
+  --color-aw-action-hover: var(--aw-action-hover);
+  --color-aw-on-action: var(--aw-on-action);
+  --color-aw-vital: var(--aw-vital);
   --color-aw-night-ink: var(--aw-night-ink);
   --color-aw-night-muted: var(--aw-night-muted);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -89,82 +93,63 @@
   color-scheme: light;
   --radius: 0.75rem;
 
-  /* === ACENTO (única fuente de verdad) ===
-     El color de acento de la marca es el navy oficial de la paleta
-     COPP-ADRESD (#023467). Todo el sistema primario y el croma de
-     navegación se DERIVAN de --accent-color con color-mix(): el provider lo
-     sobrescribe inline en <html> en runtime (data style) y todo se recalcula
-     en ambos temas sin tocar componentes. */
-  --accent-color: #023467;
+  /* Iris operativo. Los aliases mantienen el contrato de la UI. */
+  --aw-canvas: #f5f4fa;
+  --aw-surface: #ffffff;
+  --aw-surface-2: #faf9fd;
+  --aw-line: #e6e4f1;
+  --aw-line-strong: #837da6;
+  --aw-ink: #1c1a3a;
+  --aw-muted: #5d5a7a;
+  --aw-iris-base: #4a3fd0;
+  --aw-iris: var(--aw-iris-base);
+  --aw-iris-ink: #3a2fae;
+  --aw-iris-soft: #ecebfd;
+  --aw-iris-chart: #6a5ff0;
+  --aw-vital: #0b7f86;
+  --aw-primary: var(--aw-iris-base);
+  --aw-focus: var(--aw-iris);
+  --aw-action: var(--aw-primary);
+  --aw-on-action: #ffffff;
+  --aw-action-outline: transparent;
+  --aw-action-hover: color-mix(in srgb, var(--aw-action) 92%, black);
+  --aw-action-gradient: linear-gradient(135deg, var(--aw-primary), #392fb0);
 
-  /* === PALETA OFICIAL COPP-ADRESD (PaletaColores.jpeg) ===
-     Navy plano para paneles/hero, teal plano para superficies de marca,
-     degradado navy→teal para CTAs y elementos de inferior/fondo. */
+  /* Colores históricos usados por gráficos y superficies especializadas. */
   --brand-navy: #142855;
   --brand-navy-deep: #023467;
   --brand-teal: #035d4d;
   --brand-teal-mid: #0c4c6b;
   --brand-green-mid: #3d7b72;
-  --brand-blue-soft: #87aeca;
+  --brand-blue-soft: var(--aw-line);
   --brand-blue-mid: #5581a2;
   --brand-blue-deep: #4b7086;
-  --brand-gradient: linear-gradient(
-    135deg,
-    #023467 0%,
-    #07425f 60%,
-    #0e5f63 100%
-  );
+  --brand-gradient: var(--aw-action-gradient);
+  --accent-color: var(--aw-iris-base);
 
-  /* === IDENTIDAD AGENTIC WELLNESS (agentic-erp-login-brand) ===
-     Tokens aislados con prefijo --aw-*: hoy solo los consume el login. NO
-     sustituyen --accent-color, --primary ni --brand-*, de los que depende el
-     resto del ERP. Origen: orbe de agenticwellness-web (logo-symbol.svg) y
-     superficie «Tu Plan de Bienestar» de la app (--wm-*). Contrastes AA
-     verificados en design.md §4. */
-  --aw-canvas: #eff0f5;
-  --aw-backdrop:
-    radial-gradient(ellipse at 12% 92%, #fbe7e99c, transparent 55%),
-    radial-gradient(ellipse at 96% 8%, #b8cef770, transparent 60%);
-  --aw-surface: #ffffffc7;
-  --aw-line: #ddd6f0;
-  --aw-ink: #152e57;
-  --aw-muted: #4f5f74;
-  --aw-violet: #4b3a9e;
-  --aw-cta: linear-gradient(105deg, #7a55bd, #4f63c4);
-  --aw-cta-shadow: 0 14px 30px -14px #4f3fa0a6;
-  /* Tinta del thumb blanco y tono medio del degradado (anillo de foco). */
-  --aw-cta-thumb-ink: #4b3a9e;
-  --aw-cta-mid: #5b4bb3;
-  --aw-focus: #4964c8;
-  --aw-night: linear-gradient(160deg, #1e1b4b 0%, #18224a 55%, #152a49 100%);
-  --aw-night-ink: #f3f2fb;
-  --aw-night-muted: #c7c9e6;
-  --aw-radius: 18px;
-  --aw-shadow: 0 5px 16px #42246e0d;
-  --background: #eff2f7;
-  --foreground: #1a1d2e;
+  --background: var(--aw-canvas);
+  --surface: var(--aw-surface-2);
+  --foreground: var(--aw-ink);
+  --card: var(--aw-surface);
+  --card-foreground: var(--aw-ink);
+  --popover: var(--aw-surface);
+  --popover-foreground: var(--aw-ink);
+  --secondary: var(--aw-line);
+  --secondary-foreground: var(--aw-ink);
+  --secondary-soft: var(--aw-surface-2);
+  --muted: var(--aw-line);
+  --muted-foreground: var(--aw-muted);
+  --border: var(--aw-line);
+  --input: var(--aw-line-strong);
+  --ring: var(--aw-focus);
 
-  --card: #ffffff;
-  --card-foreground: #1a1d2e;
-
-  --popover: #ffffff;
-  --popover-foreground: #1a1d2e;
-
-  --primary: var(--accent-color);
-  --primary-foreground: var(--accent-action-foreground, #ffffff);
-  --primary-soft: color-mix(in srgb, var(--accent-color) 12%, white);
-  --primary-soft-foreground: #023467;
-  --primary-strong: color-mix(in srgb, var(--accent-color) 85%, black);
-
-  --secondary: #e2e8f0;
-  --secondary-foreground: #475569;
-  --secondary-soft: #f1f5f9;
-
-  --muted: #e2e8f0;
-  --muted-foreground: #475569;
-
-  --accent: #0369a1;
-  --accent-foreground: #ffffff;
+  --primary: var(--aw-iris);
+  --primary-foreground: var(--aw-on-action);
+  --primary-soft: var(--aw-iris-soft);
+  --primary-soft-foreground: var(--aw-iris-ink);
+  --primary-strong: var(--aw-iris-ink);
+  --accent: var(--primary-soft);
+  --accent-foreground: var(--primary-soft-foreground);
 
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
@@ -186,19 +171,13 @@
   --info-soft: #e0f2fe;
   --info-soft-foreground: #075985;
 
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: var(--accent-color);
-
   --chart-1: var(--spectrum-sky-chart);
   --chart-2: var(--spectrum-teal-chart);
   --chart-3: var(--spectrum-violet-chart);
   --chart-4: var(--spectrum-amber-chart);
   --chart-5: var(--spectrum-pink-chart);
 
-  /* Croma de navegación: navy de la marca = tinte OSCURO SATURADO del acento.
-     Todo el sidebar (fondo, superficies, textos) deriva del acento para que
-     el cambio de color sea evidente en TODA la interfaz — no solo botones. */
+  /* Aliases del rail de Comunidad. El shell ERP usa superficies neutras. */
   --sidebar: color-mix(in srgb, var(--accent-color) 62%, black);
   --sidebar-foreground: color-mix(in srgb, var(--accent-color) 16%, white);
   --sidebar-primary: color-mix(in srgb, var(--accent-color) 32%, black);
@@ -213,8 +192,6 @@
     #94a3b8
   );
 
-  /* === DESIGN TOKENS === */
-  --surface: #f8fafc;
   --sidebar-hover: rgba(255, 255, 255, 0.08);
   --sidebar-active-bg: color-mix(in srgb, var(--accent-color) 26%, transparent);
   --sidebar-active-border: var(--accent-color);
@@ -223,43 +200,24 @@
 
 .dark {
   color-scheme: dark;
-  /* Identidad Agentic Wellness en oscuro (solo login). */
-  --aw-canvas: #0f1024;
-  --aw-backdrop:
-    radial-gradient(ellipse at 12% 92%, #4f46e533, transparent 55%),
-    radial-gradient(ellipse at 96% 8%, #d946ef1f, transparent 60%);
-  --aw-surface: #171a35;
-  --aw-line: #2e3157;
-  --aw-ink: #e7e9f7;
-  --aw-muted: #a9b0cc;
-  --aw-violet: #c4b5fd;
-  --aw-focus: #a78bfa;
-  --aw-shadow: 0 8px 24px #0006;
-  --background: #0b1420;
-  --foreground: #e7edf5;
+  --aw-canvas: #0e0d1f;
+  --aw-surface: #17162d;
+  --aw-surface-2: #1c1b36;
+  --aw-line: #2a2848;
+  --aw-line-strong: #837fb2;
+  --aw-ink: #ecebf8;
+  --aw-muted: #a7a4c6;
+  --aw-iris: #a99ff8;
+  --aw-iris-ink: #ecebf8;
+  --aw-iris-soft: #2a2560;
+  --aw-iris-chart: #8c82f6;
+  --aw-vital: #5ad8d0;
+  --aw-primary: #5f54e5;
+  --aw-action-hover: color-mix(in srgb, var(--aw-action) 94%, white);
+  --aw-action-gradient: linear-gradient(135deg, var(--aw-primary), #6960ec);
 
-  --card: #162332;
-  --card-foreground: #e7edf5;
-
-  --popover: #1c2c3f;
-  --popover-foreground: #e7edf5;
-
-  /* Variantes aclaradas del acento para fondo oscuro (legibilidad). */
-  --primary: color-mix(in srgb, var(--accent-color) 40%, white);
-  --primary-foreground: #0b1420;
-  --primary-soft: color-mix(in srgb, var(--accent-color) 24%, #162332);
-  --primary-soft-foreground: #dbeafe;
-  --primary-strong: color-mix(in srgb, var(--accent-color) 25%, white);
-
-  --secondary: #233447;
-  --secondary-foreground: #e7edf5;
-  --secondary-soft: #1c2c3f;
-
-  --muted: #233447;
-  --muted-foreground: #abbacd;
-
-  --accent: #38bdf8;
-  --accent-foreground: #0b1120;
+  --primary-foreground: #0e0d1f;
+  --primary-strong: var(--aw-iris);
 
   --destructive: #f87171;
   --destructive-foreground: #0b1420;
@@ -281,10 +239,6 @@
   --info-soft: #142e40;
   --info-soft-foreground: #bae6fd;
 
-  --border: #34465b;
-  --input: #68829f;
-  --ring: var(--primary);
-
   --chart-1: var(--spectrum-sky-chart);
   --chart-2: var(--spectrum-teal-chart);
   --chart-3: var(--spectrum-violet-chart);
@@ -305,11 +259,35 @@
     #94a3b8
   );
 
-  --surface: #101d2b;
   --sidebar-hover: rgba(255, 255, 255, 0.06);
   --sidebar-active-bg: color-mix(in srgb, var(--accent-color) 28%, transparent);
   --sidebar-active-border: color-mix(in srgb, var(--accent-color) 78%, white);
   --sidebar-active-text: #ffffff;
+}
+
+/* Los acentos personalizados conservan su valor y su par de acción. */
+:root[data-custom-accent] {
+  --aw-action: var(--accent-color);
+  --aw-on-action: var(--accent-action-foreground, #ffffff);
+  --aw-action-outline: var(--aw-focus);
+  --aw-action-hover: var(--aw-action);
+  --aw-focus: color-mix(in srgb, var(--accent-color) 72%, black);
+  --primary: var(--accent-color);
+  --primary-soft: color-mix(in srgb, var(--accent-color) 12%, var(--aw-surface));
+  --primary-soft-foreground: color-mix(in srgb, var(--accent-color) 50%, black);
+  --primary-strong: var(--primary-soft-foreground);
+}
+
+.dark[data-custom-accent] {
+  --aw-action: color-mix(in srgb, var(--accent-color) 40%, white);
+  --aw-on-action: #0b1420;
+  --aw-action-outline: transparent;
+  --aw-action-hover: color-mix(in srgb, var(--accent-color) 25%, white);
+  --aw-focus: var(--aw-action);
+  --primary: var(--aw-action);
+  --primary-soft: color-mix(in srgb, var(--accent-color) 24%, var(--aw-surface));
+  --primary-soft-foreground: color-mix(in srgb, var(--accent-color) 20%, white);
+  --primary-strong: var(--aw-action-hover);
 }
 
 @layer base {
@@ -483,37 +461,10 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
-/* Gradient primary para headers y sidebar */
-.bg-primary-gradient {
-  background: linear-gradient(
-    135deg,
-    var(--sidebar) 0%,
-    color-mix(in srgb, var(--sidebar) 60%, var(--primary)) 100%
-  );
-}
-
-/* Degradado oficial de marca navy→teal (CTAs, paneles de acento) */
+/* Alias visual para acciones que aún usan el nombre histórico. */
+.bg-primary-gradient,
 .bg-brand-gradient {
   background: var(--brand-gradient);
-}
-
-/* El rail oscuro evita placas brillantes alrededor de marca y cuenta.
-   Mantener estas reglas fuera de layers, como el degradado de marca. */
-.dark .sidebar-brand-mark {
-  background: transparent;
-}
-/* El orbe de Agentic Wellness tiene núcleo claro y anillo luminoso: se lee
-   sobre el rail oscuro sin filtros (el antiguo símbolo PNG necesitaba invertirse). */
-.dark .sidebar-account {
-  background: transparent;
-  color: var(--foreground);
-}
-.dark .sidebar-account:is(:hover, [aria-expanded="true"]) {
-  background: var(--muted);
-}
-.dark .sidebar-account [data-slot="avatar-fallback"] {
-  background: var(--muted);
-  color: var(--foreground);
 }
 
 /* Brillo del CtaPill que sigue al cursor (vars --mx/--my seteadas por JS).
@@ -668,9 +619,58 @@
    visible, así que con movimiento reducido no hay nada que cancelar y no hay
    bucles que exijan control de pausa (WCAG 2.2.2). */
 .aw-login {
+  --aw-canvas: #eff0f5;
+  --aw-backdrop:
+    radial-gradient(ellipse at 12% 92%, #fbe7e99c, transparent 55%),
+    radial-gradient(ellipse at 96% 8%, #b8cef770, transparent 60%);
+  --aw-surface: #ffffffc7;
+  --aw-line: #ddd6f0;
+  --aw-ink: #152e57;
+  --aw-muted: #4f5f74;
+  --aw-violet: #4b3a9e;
+  --aw-cta: linear-gradient(105deg, #7a55bd, #4f63c4);
+  --aw-cta-shadow: 0 14px 30px -14px #4f3fa0a6;
+  /* Tinta del thumb blanco y tono medio del degradado (anillo de foco). */
+  --aw-cta-thumb-ink: #4b3a9e;
+  --aw-cta-mid: #5b4bb3;
+  --aw-focus: #4964c8;
+  --aw-night: linear-gradient(160deg, #1e1b4b 0%, #18224a 55%, #152a49 100%);
+  --aw-night-ink: #f3f2fb;
+  --aw-night-muted: #c7c9e6;
+  --aw-radius: 18px;
+  --aw-shadow: 0 5px 16px #42246e0d;
+  --input: #e2e8f0;
+  --muted: #e2e8f0;
+  --login-accent: var(--accent-color);
+  --primary: var(--login-accent);
+  --primary-foreground: var(--accent-action-foreground, #ffffff);
+  --ring: var(--primary);
+
   caret-color: var(--aw-violet);
   accent-color: var(--aw-violet);
 }
+:root:not([data-custom-accent]) .aw-login {
+  --login-accent: #023467;
+}
+
+.dark .aw-login {
+  --aw-canvas: #0f1024;
+  --aw-backdrop:
+    radial-gradient(ellipse at 12% 92%, #4f46e533, transparent 55%),
+    radial-gradient(ellipse at 96% 8%, #d946ef1f, transparent 60%);
+  --aw-surface: #171a35;
+  --aw-line: #2e3157;
+  --aw-ink: #e7e9f7;
+  --aw-muted: #a9b0cc;
+  --aw-violet: #c4b5fd;
+  --aw-focus: #a78bfa;
+  --aw-shadow: 0 8px 24px #0006;
+  --input: #68829f;
+  --muted: #233447;
+  --primary: color-mix(in srgb, var(--login-accent) 40%, white);
+  --primary-foreground: #0b1420;
+}
+
 .aw-login ::selection {
   background: color-mix(in srgb, var(--aw-violet) 22%, transparent);
   color: var(--aw-ink);

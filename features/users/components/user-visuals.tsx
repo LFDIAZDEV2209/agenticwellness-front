@@ -25,11 +25,11 @@ import type { User, ScopedUserRole } from "../types";
 
 /**
  * Visuales compartidos del módulo de usuarios (tabla, cards, detalle):
- * avatar con el gradiente de marca, badge de estado con icono + texto
+ * avatar neutro, badge de estado con icono + texto
  * (nunca solo color) y chips de roles.
  */
 
-/** Avatar del usuario con gradiente de marca (consistente con el dashboard). */
+/** Avatar neutro compartido por las vistas de cuentas. */
 export function UserAvatar({
   user,
   className,
@@ -38,8 +38,8 @@ export function UserAvatar({
   className?: string;
 }) {
   return (
-    <Avatar className={cn("border-2 border-white shadow-sm", className)}>
-      <AvatarFallback className="bg-gradient-to-br from-[var(--sidebar)] to-brand-teal text-[11px] font-bold text-white">
+    <Avatar className={cn("border-2 border-card", className)}>
+      <AvatarFallback className="text-xs font-semibold">
         {getInitials(user)}
       </AvatarFallback>
     </Avatar>
@@ -108,7 +108,7 @@ export function RoleChips({
     <div className={cn("flex flex-wrap items-center gap-1", className)}>
       {hasNoRoles && (
         <span
-          className="spectrum-tag inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
+          className="spectrum-tag inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold"
           style={rainbowStyle("amber")}
         >
           <ShieldAlert className="size-3" />
@@ -185,7 +185,7 @@ export function AccountTypeBadge({ user }: { user: User }) {
   const t = useT();
   const isErp = getAccountType(user) === "erp";
   const chip =
-    "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] leading-4 font-semibold";
+    "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs leading-4 font-semibold";
   return (
     <span className="inline-flex shrink-0 items-center gap-1">
       {isErp && (

@@ -219,7 +219,7 @@ export function AlertsPage() {
           <>
             <Button
               size="sm"
-              className="gap-1.5 border-transparent bg-white text-[var(--sidebar)] shadow-sm hover:bg-white/90 hover:text-[var(--sidebar)]"
+              className="gap-1.5 border-transparent bg-aw-action text-aw-on-action hover:bg-aw-action-hover"
               onClick={refetch}
               disabled={loading}
               aria-label={t("Actualizar alertas")}
@@ -233,7 +233,7 @@ export function AlertsPage() {
             {unread > 0 && (
               <Button
                 size="sm"
-                className="gap-1.5 border-white/30 bg-white/10 text-white hover:bg-white/20"
+                className="gap-1.5 border-input bg-muted text-foreground hover:bg-secondary"
                 onClick={readAll}
                 disabled={busy}
               >

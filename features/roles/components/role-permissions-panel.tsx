@@ -296,7 +296,7 @@ export function RolePermissionsPanel({
               <Button
                 variant="outline"
                 size="sm"
-                className="gap-1.5 border-white/20 bg-white/10 text-white hover:bg-white/20"
+                className="gap-1.5 border-input bg-muted text-foreground hover:bg-secondary"
                 onClick={onEdit}
                 disabled={!canEditRole}
                 title={
@@ -313,7 +313,7 @@ export function RolePermissionsPanel({
               <Button
                 variant="outline"
                 size="sm"
-                className="gap-1.5 border-white/20 bg-white/10 text-white hover:bg-white/20"
+                className="gap-1.5 border-input bg-muted text-foreground hover:bg-secondary"
                 onClick={onDelete}
                 disabled={!canDeleteRole}
                 title={

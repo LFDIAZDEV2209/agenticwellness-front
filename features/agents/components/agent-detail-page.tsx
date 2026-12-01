@@ -89,7 +89,7 @@ export function AgentDetailPage({ agentTypeId }: { agentTypeId: string }) {
               {agent.status}
             </Badge>
             {agent.activeVersionNumber !== null && (
-              <Badge variant="outline" className="gap-1 bg-white/10 text-white">
+              <Badge variant="outline" className="gap-1 bg-muted text-foreground">
                 <Layers className="size-3" />
                 v{agent.activeVersionNumber}
               </Badge>

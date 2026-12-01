@@ -7,6 +7,14 @@ import { AuthProvider } from "@/providers/auth-provider";
 import { AccentProvider } from "@/providers/accent-provider";
 import { I18nProvider } from "@/providers/i18n-provider";
 import { ChartPaints } from "@/components/brand/chart-paints";
+import {
+  ACCENT_COLORS,
+  ACCENT_STORAGE_KEY,
+  DEFAULT_ACCENT,
+  LEGACY_NAVY_ACCENT,
+  PRIMARY_FOREGROUND_DARK,
+  PRIMARY_FOREGROUND_LIGHT,
+} from "@/lib/config/accent-colors";
 import "./globals.css";
 
 /* Tipografía del ERP de Agentic Wellness: Plus Jakarta Sans para display/headings, Inter
@@ -186,11 +194,15 @@ export default async function RootLayout({
             __html: `(function () {
   try {
     document.documentElement.classList.toggle("dark", localStorage.getItem("copp-theme") === "dark");
-    var v = localStorage.getItem("copp-accent");
+    var v = localStorage.getItem(${JSON.stringify(ACCENT_STORAGE_KEY)});
     if (v && /^#[0-9a-fA-F]{6}$/.test(v)) {
-      var s = document.documentElement.style;
+      v = v.toUpperCase();
+      if (v === ${JSON.stringify(LEGACY_NAVY_ACCENT)} || v === ${JSON.stringify(DEFAULT_ACCENT)}) return;
+      var root = document.documentElement;
+      root.setAttribute("data-custom-accent", "");
+      var s = root.style;
       s.setProperty("--accent-color", v);
-      s.setProperty("--accent-action-foreground", /^(#F59E0B|#0D9488|#10B981)$/.test(v.toUpperCase()) ? "#0B1420" : "#FFFFFF");
+      s.setProperty("--accent-action-foreground", ${JSON.stringify(ACCENT_COLORS.filter((color) => color.foreground === "dark").map((color) => color.hex))}.includes(v) ? ${JSON.stringify(PRIMARY_FOREGROUND_DARK)} : ${JSON.stringify(PRIMARY_FOREGROUND_LIGHT)});
     }
   } catch (e) {}
 })();`,
