@@ -5,14 +5,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * CTA de deslizar-para-confirmar (línea visual COPP-ADRESD): pill navy con
- * thumb teal arrastrable. Al llegar el thumb al extremo derecho dispara
+ * CTA de deslizar-para-confirmar (identidad Agentic Wellness): pill con el
+ * degradado violeta→índigo `--aw-cta` y thumb blanco arrastrable. Al llegar
+ * el thumb al extremo derecho dispara
  * `onConfirm` (iniciar sesión). Alternativa de teclado: el thumb es
  * enfocable (role="slider", flechas para avanzar, Home/End), y el
  * formulario entra con Enter desde los inputs.
  *
  * Interacción vía Pointer Events + refs (sin re-renders por movimiento);
- * respeta prefers-reduced-motion en las transiciones de snap.
+ * respeta prefers-reduced-motion en las transiciones de snap y en el spinner.
+ * El foco visible rodea la píldora completa (`has-[:focus-visible]`).
  */
 interface SlideToConfirmProps {
   label: string;
@@ -134,16 +136,17 @@ export function SlideToConfirm({
       ref={trackRef}
       role="presentation"
       className={cn(
-        "relative flex h-[56px] w-full touch-none select-none items-center overflow-hidden rounded-full bg-brand-navy pr-7 pl-1",
-        "shadow-[0_14px_30px_-14px_rgba(20,40,85,0.6)] transition-colors",
-        locked ? "opacity-80" : "hover:bg-[#1d3a72]",
+        "relative flex h-[56px] w-full touch-none select-none items-center overflow-hidden rounded-full bg-(image:--aw-cta) pr-7 pl-1",
+        "shadow-(--aw-cta-shadow) transition-[filter,box-shadow]",
+        "outline-offset-[3px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-aw-focus",
+        locked ? "opacity-85" : "hover:brightness-[1.06]",
         className,
       )}
     >
       {/* Relleno de progreso (glass sutil detrás del thumb) */}
       <div
         aria-hidden="true"
-        className="absolute top-1 bottom-1 left-1 rounded-full bg-white/8"
+        className="absolute top-1 bottom-1 left-1 rounded-full bg-white/14"
         style={{ width: INSET + travel + THUMB / 2 }}
       />
 
@@ -154,7 +157,9 @@ export function SlideToConfirm({
         style={{ opacity: locked ? 1 : Math.max(1 - progress * 2.2, 0) }}
       >
         {busy ? (busyLabel ?? label) : done ? (doneLabel ?? label) : label}
-        {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+        {busy && (
+          <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden="true" />
+        )}
       </span>
 
       {/* Chevrones de destino (derecha): aparecen con el avance */}
@@ -186,13 +191,13 @@ export function SlideToConfirm({
         onPointerCancel={onPointerUp}
         onKeyDown={onKeyDown}
         className={cn(
-          "relative z-10 flex shrink-0 cursor-grab items-center justify-center rounded-full bg-brand-teal text-white",
-          "shadow-[0_6px_16px_-4px_rgba(3,93,77,0.55)] outline-none",
-          "focus-visible:ring-3 focus-visible:ring-white/60",
+          "relative z-10 flex shrink-0 cursor-grab items-center justify-center rounded-full bg-white text-(--aw-cta-thumb-ink)",
+          "shadow-[0_6px_16px_-6px_#2a1f6b8c] outline-none",
+          "focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-(--aw-cta-mid)",
           dragging
             ? "cursor-grabbing"
             : animate &&
-                "transition-[transform,background-color] duration-200 ease-out",
+                "transition-[transform,background-color] duration-200 ease-out motion-reduce:transition-none",
           locked && "cursor-not-allowed",
         )}
         style={{
@@ -203,7 +208,7 @@ export function SlideToConfirm({
         }}
       >
         {busy ? (
-          <Loader2 className="size-5 animate-spin" aria-hidden="true" />
+          <Loader2 className="size-5 motion-safe:animate-spin" aria-hidden="true" />
         ) : done ? (
           <Check className="size-5" aria-hidden="true" />
         ) : (

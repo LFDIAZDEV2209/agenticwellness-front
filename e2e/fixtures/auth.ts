@@ -3,8 +3,8 @@ import { loadFixtures } from "./e2e-data";
 
 /**
  * Confirma el login con la alternativa de teclado del slider
- * (`SlideToConfirm`: el thumb enfocable acepta End/Enter). El formulario no
- * tiene botón submit, por lo que Enter dentro de los inputs no lo envía.
+ * (`SlideToConfirm`: el thumb enfocable acepta End/Enter). Enter dentro de los
+ * inputs también envía (botón submit oculto), pero el slider es el gatillo visible.
  */
 export async function confirmLogin(page: Page): Promise<void> {
   const slider = page.getByRole("slider", { name: "Comencemos" });

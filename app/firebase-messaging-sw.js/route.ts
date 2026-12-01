@@ -131,7 +131,7 @@ messaging.onBackgroundMessage((payload) => {
   const body = data.body || data.message || "";
   return self.registration.showNotification(title, {
     body: body,
-    icon: "/LogoIndividual.png",
+    icon: "/brand/icon-192.png",
     data: data,
     tag: data.tag || undefined,
   });

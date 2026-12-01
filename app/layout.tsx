@@ -9,7 +9,7 @@ import { I18nProvider } from "@/providers/i18n-provider";
 import { ChartPaints } from "@/components/brand/chart-paints";
 import "./globals.css";
 
-/* Línea visual COPP-ADRESD: Plus Jakarta Sans para display/headings, Inter
+/* Tipografía del ERP de Agentic Wellness: Plus Jakarta Sans para display/headings, Inter
    para UI/cuerpo (mejor legibilidad en tablas y densidad de datos), Geist Mono
    intacto para código y cifras monoespaciadas. */
 const plusJakarta = localFont({
@@ -64,16 +64,27 @@ async function getRequestLanguage() {
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getRequestLanguage();
+  // D3: «IA» en español y «AI» en inglés.
+  const brand = lang === "en" ? "Agentic Wellness AI" : "Agentic Wellness IA";
   return {
-    title: "Agentic Wellness IA · Admin",
-    description: lang === "en"
-      ? "Agentic Wellness IA clinical administration panel"
-      : "Panel de administración clínica de Agentic Wellness IA",
+    title: { default: `${brand} · ERP`, template: `%s · ${brand}` },
+    applicationName: brand,
+    description:
+      lang === "en"
+        ? `${brand} clinical administration panel`
+        : `Panel de administración clínica de ${brand}`,
+    // ERP privado: nunca indexable. Los iconos salen de las convenciones de
+    // archivo (favicon.ico, icon.svg, apple-icon.png) y de manifest.ts.
+    robots: { index: false, follow: false },
   };
 }
 
 export const viewport: Viewport = {
   colorScheme: "light dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#eff0f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1024" },
+  ],
 };
 
 export default async function RootLayout({
