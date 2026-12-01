@@ -366,3 +366,64 @@ test("no consulta ni muestra sesiones del equipo sin el permiso dedicado", async
   await expect(page.getByRole("button", { name: "Registrar sesión" })).toHaveCount(0);
   expect(requested).toBe(false);
 });
+
+for (const english of [false, true]) {
+  test(`navega y descarta una sesión con teclado (${english ? "EN" : "ES"})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 850 });
+    await mockProfile360Http(page, { english, permissions: sessionPermissions });
+    await page.route(`${api}?*`, route => route.fulfill({ json: { events: [], page: 1, hasNext: false } }));
+    await page.route(`${sessionsApi}**`, route => {
+      expect(route.request().method()).toBe("GET");
+      return route.fulfill({ json: new URL(route.request().url()).pathname.endsWith("/sessions/day")
+        ? sessionDay(12) : { items: [], page: 1, hasNext: false } });
+    });
+    await page.goto(timeline);
+    const choose = (es: string, en: string) => english ? en : es;
+    const title = choose("Registrar sesión", "Record session");
+    const trigger = page.getByRole("button", { name: title });
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: title });
+    const duration = dialog.getByRole("spinbutton", { name: choose("Duración real (min)", "Actual duration (min)") });
+    await expect(duration).toBeVisible();
+    const save = dialog.getByRole("button", { name: choose("Guardar sesión", "Save session") });
+    await save.focus();
+    await page.keyboard.press("Enter");
+    const errors = dialog.getByRole("alert");
+    await expect(errors).toBeFocused();
+    const durationError = errors.getByRole("link", { name: choose("Indica la duración real en minutos enteros (1 a 1440).", "Enter the actual duration in whole minutes (1 to 1440).") });
+    await durationError.focus();
+    await page.keyboard.press("Enter");
+    await expect(duration).toBeFocused();
+    await page.keyboard.type("22");
+
+    // Optional locally installed axe-core browser bundle. No CDN or test dependency required.
+    if (process.env.MOTOR_TIMELINE_AXE_PATH) {
+      await page.addScriptTag({ path: process.env.MOTOR_TIMELINE_AXE_PATH });
+      const violations = await page.evaluate(async () => {
+        const axe = (window as unknown as {
+          axe: { run: (selector: string, options: object) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }> };
+        }).axe;
+        const { violations } = await axe.run('[role="dialog"]', {
+          runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
+        });
+        return violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }));
+      });
+      expect(violations).toEqual([]);
+    }
+
+    await page.keyboard.press("Escape");
+    const keep = dialog.getByRole("button", { name: choose("Seguir editando", "Keep editing") });
+    await expect(keep).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(duration).toBeFocused();
+    await expect(duration).toHaveValue("22");
+    await page.keyboard.press("Escape");
+    await expect(keep).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(dialog.getByRole("button", { name: choose("Descartar", "Discard"), exact: true })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
+}

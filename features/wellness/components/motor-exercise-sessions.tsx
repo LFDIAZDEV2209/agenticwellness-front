@@ -50,7 +50,7 @@ export function MotorExerciseSessions({ patientId, range, mayWrite }: {
   const [result, setResult] = useState<{
     query: typeof query; data?: Awaited<ReturnType<typeof readExerciseSessions>>; denied?: boolean;
   }>();
-  const [target, setTarget] = useState<{ day?: number; fromCard: boolean }>();
+  const [target, setTarget] = useState<{ day?: number; fromCard: boolean; trigger: HTMLButtonElement }>();
   const [announcement, setAnnouncement] = useState("");
   const focusId = useRef<string | null>(null);
   const current = result?.query === query ? result : undefined;
@@ -83,7 +83,7 @@ export function MotorExerciseSessions({ patientId, range, mayWrite }: {
         </p>
         <p className="text-xs text-muted-foreground">{t("Las fechas de registro están en UTC. Los filtros Desde y Hasta (UTC) también se aplican aquí.")}</p>
       </div>
-      {mayWrite && <Button variant="outline" className="min-h-11" onClick={() => setTarget({ fromCard: false })}>{t("Registrar sesión")}</Button>}
+      {mayWrite && <Button variant="outline" className="min-h-11" onClick={event => setTarget({ fromCard: false, trigger: event.currentTarget })}>{t("Registrar sesión")}</Button>}
     </div>
     <p role="status" className="sr-only">{announcement}</p>
     {!current ? <div role="status"><span className="sr-only">{t("Cargando sesiones")}</span><Skeleton className="h-20" /></div>
@@ -109,7 +109,7 @@ export function MotorExerciseSessions({ patientId, range, mayWrite }: {
                 : t("Registrada · {date}", { date: labels.utc(item.createdAt) })}
             </p>
             {item.reason && <p className="break-words text-xs text-muted-foreground">{t("Motivo: {reason}", { reason: item.reason })}</p>}
-            <Button variant="ghost" className="min-h-11 justify-self-start px-2" onClick={() => setTarget({ day: item.day, fromCard: true })}>
+            <Button variant="ghost" className="min-h-11 justify-self-start px-2" onClick={event => setTarget({ day: item.day, fromCard: true, trigger: event.currentTarget })}>
               {mayWrite ? t("Ver o corregir") : t("Ver")}
               <span className="sr-only"> · {t("Día {day}", { day: String(item.day) })}</span>
             </Button>
@@ -120,7 +120,10 @@ export function MotorExerciseSessions({ patientId, range, mayWrite }: {
         </nav>}
       </>}
     {target && <SessionDialog patientId={patientId} initialDay={target.day} fromCard={target.fromCard} mayWrite={mayWrite} labels={labels}
-      onClose={() => setTarget(undefined)}
+      onClose={() => {
+        setTarget(undefined);
+        requestAnimationFrame(() => target.trigger.focus());
+      }}
       onSaved={(session, corrected) => {
         setTarget(undefined);
         focusId.current = session.id;
@@ -151,6 +154,8 @@ function SessionDialog({ patientId, initialDay, fromCard, mayWrite, labels, onCl
   const saveRequest = useRef<AbortController | null>(null);
   const summary = useRef<HTMLDivElement>(null);
   const errorBox = useRef<HTMLDivElement>(null);
+  const keepEditing = useRef<HTMLButtonElement>(null);
+  const beforeDiscard = useRef<HTMLElement | null>(null);
   // Tras un conflicto se conserva la vista anterior mientras se recarga, para no ocultar el borrador.
   const data = loaded?.data;
   const fresh = loaded?.requested === requested;
@@ -176,6 +181,13 @@ function SessionDialog({ patientId, initialDay, fromCard, mayWrite, labels, onCl
   }, [patientId, requested, mayWrite]);
 
   useEffect(() => () => saveRequest.current?.abort(), []);
+  useEffect(() => {
+    if (discard) keepEditing.current?.focus();
+    else if (beforeDiscard.current) {
+      beforeDiscard.current.focus();
+      beforeDiscard.current = null;
+    }
+  }, [discard]);
   // El pie de acciones es fijo: el aviso de error se desplaza a la vista para no quedar oculto tras él.
   useEffect(() => { if (saveError) errorBox.current?.scrollIntoView({ block: "nearest" }); }, [saveError]);
 
@@ -214,6 +226,7 @@ function SessionDialog({ patientId, initialDay, fromCard, mayWrite, labels, onCl
   function requestClose(open: boolean) {
     if (open || saving) return;
     if (editing && dirty && !discard) {
+      beforeDiscard.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setDiscard(true);
       return;
     }
@@ -279,17 +292,18 @@ function SessionDialog({ patientId, initialDay, fromCard, mayWrite, labels, onCl
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{t("Registro del equipo. No cambia el cierre diario que la persona hace en la app ni el cálculo del motor.")}</DialogDescription>
       </DialogHeader>
-      {discard ? <div className="grid gap-3">
+      {discard && <div className="grid gap-3">
         <p role="alert">{t("¿Descartar el registro?")}</p>
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" className="min-h-11" onClick={() => setDiscard(false)}>{t("Seguir editando")}</Button>
+          <Button ref={keepEditing} variant="outline" className="min-h-11" onClick={() => setDiscard(false)}>{t("Seguir editando")}</Button>
           <Button variant="destructive" className="min-h-11" onClick={onClose}>{t("Descartar")}</Button>
         </div>
-      </div> : !data ? (loaded?.failed ? <div role="alert" className="grid justify-items-start gap-2">
+      </div>}
+      {!data ? (loaded?.failed ? <div role="alert" className="grid justify-items-start gap-2">
         <p>{t("No se pudo cargar el día del plan.")}</p>
         <Button variant="outline" className="min-h-11" onClick={() => setRequested(previous => ({ ...previous, attempt: previous.attempt + 1 }))}>{t("Reintentar")}</Button>
       </div> : <div role="status" className="grid gap-3"><span className="sr-only">{t("Cargando día del plan")}</span><Skeleton className="h-11" /><Skeleton className="h-24" /></div>)
-        : <form onSubmit={save} noValidate aria-busy={saving || !fresh} className="grid min-w-0 gap-5">
+        : <form onSubmit={save} noValidate aria-busy={saving || !fresh} hidden={discard} className={discard ? "hidden" : "grid min-w-0 gap-5"}>
           <div className="grid gap-1">
             <label className="grid gap-1 font-medium">{t("Día del plan (zona horaria de la persona)")}
               <select className={selectClass} value={day} disabled={saving || (editing && correction)}
@@ -315,7 +329,7 @@ function SessionDialog({ patientId, initialDay, fromCard, mayWrite, labels, onCl
           {editing && data.exercise && <>
             {shownProblems.length > 0 && <div ref={summary} tabIndex={-1} role="alert" className="grid gap-1 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm outline-none">
               <p className="font-medium">{t("Revisa estos campos:")}</p>
-              <ul className="list-disc pl-5">{shownProblems.map(([field, message]) => <li key={field}><a className="underline" href={`#session-${field}`}>{message}</a></li>)}</ul>
+              <ul className="list-disc pl-5">{shownProblems.map(([field, message]) => <li key={field}><a className="inline-block min-h-6 content-center underline" href={`#session-${field}`}>{message}</a></li>)}</ul>
             </div>}
             <fieldset id="session-exercises" tabIndex={-1} className="grid min-w-0 gap-1" aria-invalid={Boolean(attempted && problems.exercises)}
               aria-describedby={attempted && problems.exercises ? "session-exercises-error" : undefined}>
