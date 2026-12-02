@@ -31,9 +31,11 @@ import {
   formatUtcDateTime,
   parseUtc,
   planLabel,
+  supportReferenceOf,
 } from "../lib/format";
 import type { SubscriptionDetail as Detail, SubscriptionEvent } from "../types";
 import { EmailStatusText, ModeBadge, StatusBadge } from "./subscription-badges";
+import { ResendWelcomeEmail } from "./resend-welcome-email";
 import { SubscriptionsSkeleton } from "./subscriptions-list";
 
 function BackLink() {
@@ -177,7 +179,7 @@ function Timeline({ detail }: { detail: Detail }) {
   );
 }
 
-function DetailBody({ detail }: { detail: Detail }) {
+function DetailBody({ detail, onResent }: { detail: Detail; onResent: () => void }) {
   const t = useT();
   const { lang } = useI18n();
   const { subscription, email } = detail;
@@ -185,6 +187,8 @@ function DetailBody({ detail }: { detail: Detail }) {
   const trialWithoutPayment = (subscription.status === "trial" || events.some(event => event.kind === "trial_started"))
     && !events.some(event => ["payment_confirmed", "activate", "renew"].includes(event.kind));
   const dateOrDash = (value: string | null) => (value ? formatUtcDateTime(value, lang) : "—");
+  const supportReference = supportReferenceOf(subscription);
+  const memberName = subscription.memberName?.trim();
   return (
     <>
       <ModeNotice mode={subscription.mode} />
@@ -200,8 +204,13 @@ function DetailBody({ detail }: { detail: Detail }) {
               <StatusBadge status={subscription.status} />
             </div>
             <dl className="grid grid-cols-1 gap-x-6 gap-y-4 p-5 sm:grid-cols-2">
+              <Field label={t("Referencia de soporte")} mono={Boolean(supportReference)} wide>
+                {supportReference ?? (
+                  <span className="font-normal text-muted-foreground">{t("Sin referencia de soporte registrada")}</span>
+                )}
+              </Field>
+              {memberName && <Field label={t("Miembro")} wide>{memberName}</Field>}
               <Field label={t("Correo del pagador")} wide>{subscription.email}</Field>
-              <Field label={t("Referencia de pago")} mono wide>{subscription.paymentId}</Field>
               <Field label={t("Plan")}>{planLabel(subscription.plan, t)}</Field>
               <Field label={trialWithoutPayment ? t("Precio del plan") : t("Importe")}>
                 <span className="tabular-nums">{formatAmount(subscription.amountCents, subscription.currency, lang)}</span>
@@ -233,6 +242,7 @@ function DetailBody({ detail }: { detail: Detail }) {
               <Field label={t("Intentos")}>{String(email.attemptCount)}</Field>
               <Field label={t("Próximo intento")}>{dateOrDash(email.nextAttemptAt)}</Field>
             </dl>
+            <ResendWelcomeEmail detail={detail} paymentId={subscription.paymentId} onSettled={onResent} />
           </section>
         </div>
         <Timeline detail={detail} />
@@ -243,13 +253,15 @@ function DetailBody({ detail }: { detail: Detail }) {
 
 export function SubscriptionDetail({ paymentId }: { paymentId: string }) {
   const t = useT();
-  const { result, error, loading, retry } = useSubscriptionDetail(paymentId);
+  const { result, error, loading, retry, refresh } = useSubscriptionDetail(paymentId);
+  // El GUID solo enruta: el encabezado usa la referencia de soporte o un título genérico.
+  const title = supportReferenceOf(result?.subscription) ?? t("Detalle de suscripción");
   return (
     <>
       <BackLink />
       <PageHeader
-        title={paymentId}
-        description={t("Consulta de solo lectura: pago, correo de acceso y ciclo de vida.")}
+        title={title}
+        description={t("Pago, correo de acceso y ciclo de vida de la membresía.")}
         icon={ReceiptText}
       />
       {loading ? (
@@ -273,7 +285,7 @@ export function SubscriptionDetail({ paymentId }: { paymentId: string }) {
           )}
         </div>
       ) : (
-        result && <DetailBody detail={result} />
+        result && <DetailBody detail={result} onResent={refresh} />
       )}
     </>
   );

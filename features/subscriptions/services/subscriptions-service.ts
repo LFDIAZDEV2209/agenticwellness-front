@@ -1,6 +1,11 @@
 import { apiFetch } from "@/lib/api/http";
 import { env } from "@/lib/config/env";
-import type { SubscriptionDetail, SubscriptionFilters, SubscriptionPage } from "../types";
+import type {
+  SubscriptionDetail,
+  SubscriptionFilters,
+  SubscriptionPage,
+  SubscriptionResendResponse,
+} from "../types";
 
 const base = () => `${env.apiUrl}/api/auth/erp/subscriptions`;
 
@@ -20,6 +25,16 @@ export function fetchSubscriptions(
 
 export function fetchSubscription(paymentId: string, signal?: AbortSignal): Promise<SubscriptionDetail> {
   return apiFetch<SubscriptionDetail>(`${base()}/${encodeURIComponent(paymentId)}`, { signal });
+}
+
+/**
+ * Reencola el correo de bienvenida al destinatario guardado en el recibo.
+ * No envía cuerpo: el operador no puede elegir otro correo. `202` = en cola.
+ */
+export function resendWelcomeEmail(paymentId: string): Promise<SubscriptionResendResponse> {
+  return apiFetch<SubscriptionResendResponse>(`${base()}/${encodeURIComponent(paymentId)}/resend-email`, {
+    method: "POST",
+  });
 }
 
 /** Auth enruta el detalle con `{paymentId:guid}`: otra forma nunca existe. */

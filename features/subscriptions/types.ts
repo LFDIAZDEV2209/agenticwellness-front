@@ -46,6 +46,13 @@ export interface SubscriptionItem {
   confirmedAt: string;
   expiresAt: string;
   emailStatus: SubscriptionEmailStatus | (string & {});
+  /**
+   * Referencia legible para soporte (`AW-…`). Es la única referencia visible;
+   * `paymentId` queda solo para rutas y llamadas a Auth.
+   */
+  supportReference?: string | null;
+  /** Nombre guardado en el checkout o, si falta, el de la cuenta vinculada. */
+  memberName?: string | null;
 }
 
 export interface SubscriptionPage {
@@ -75,6 +82,11 @@ export interface SubscriptionDetail {
   redeemedAt: string | null;
   email: SubscriptionEmailTrace;
   events: SubscriptionEvent[];
+}
+
+/** `POST …/{paymentId}/resend-email`: 202 significa en cola, nunca entregado. */
+export interface SubscriptionResendResponse {
+  status: "queued";
 }
 
 /** Filtros del contrato: `from`/`to` son días UTC inclusivos `YYYY-MM-DD`. */

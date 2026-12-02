@@ -142,3 +142,12 @@ export function eventLabel(kind: string, t: Translate): string {
       return t("Evento no reconocido · {kind}", { kind });
   }
 }
+
+/**
+ * Referencia visible para soporte (`AW-…`). El GUID de pago nunca se muestra como
+ * sustituto: si Auth no la envía, la vista lo dice en vez de exponer el identificador interno.
+ */
+export function supportReferenceOf(item: { supportReference?: string | null } | null | undefined): string | null {
+  const reference = item?.supportReference?.trim();
+  return reference ? reference : null;
+}
