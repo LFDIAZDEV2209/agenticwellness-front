@@ -37,7 +37,7 @@
   "Correo de acceso": "Access email",
   "SMTP aceptado indica que el relay recibió el mensaje, no que llegó a la bandeja.": "SMTP accepted means the relay received the message, not that it reached the inbox.",
   "Filtros de suscripciones": "Subscription filters",
-  "Referencia de pago o correo": "Payment reference or email",
+  "Referencia de soporte o correo": "Support reference or email",
   "Filtra por fecha de confirmación del pago, en días UTC completos.": "Filters by payment confirmation date, in whole UTC days.",
   "Cargando suscripciones": "Loading subscriptions",
   "Cargando suscripción": "Loading subscription",

@@ -257,7 +257,7 @@ test("suscripciones: descubrible en Gestión, lista con etiqueta simulada, filtr
   await expect(page.getByRole("heading", { name: "Suscripciones", exact: true })).toBeVisible();
 
   const table = page.getByRole("table", { name: "Suscripciones registradas" });
-  const simRow = table.getByRole("row").filter({ hasText: simulated.paymentId });
+  const simRow = table.getByRole("row").filter({ hasText: simulated.supportReference! });
   await expect(simRow).toBeVisible();
   await expect(simRow.getByTestId("subscription-mode-simulated")).toHaveText("Simulada");
   await expect(simRow).toContainText(simulated.email);
@@ -267,9 +267,12 @@ test("suscripciones: descubrible en Gestión, lista con etiqueta simulada, filtr
   // Las fechas se muestran explícitamente en UTC (23:30Z sigue siendo 17 nov).
   await expect(simRow).toContainText("17 nov 2026");
   await expect(simRow).toContainText("UTC");
-  const liveRow = table.getByRole("row").filter({ hasText: live.paymentId });
+  const liveRow = table.getByRole("row").filter({ hasText: live.email });
   await expect(liveRow.getByTestId("subscription-mode-live")).toHaveText("Real");
   await expect(liveRow).toContainText("Entrega no registrada");
+  await expect(liveRow.getByRole("link")).toHaveText("Sin referencia de soporte registrada");
+  await expect(table).not.toContainText(simulated.paymentId);
+  await expect(table).not.toContainText(live.paymentId);
   await expect(page.getByText(/entregad[oa]/i)).toHaveCount(0);
   await expect(page.getByRole("button", { name: /cancelar suscripci|renovar|reembols/i })).toHaveCount(0);
   await capture(page, "list-desktop");
@@ -277,13 +280,13 @@ test("suscripciones: descubrible en Gestión, lista con etiqueta simulada, filtr
   expect(Object.fromEntries(api.listRequests.at(-1)!.searchParams)).toEqual({ page: "1", pageSize: "25" });
   await expect(page.getByText("Página 1 de 2")).toBeVisible();
   await page.getByRole("button", { name: "Siguiente", exact: true }).click();
-  const canceledRow = table.getByRole("row").filter({ hasText: canceled.paymentId });
+  const canceledRow = table.getByRole("row").filter({ hasText: canceled.supportReference! });
   await expect(canceledRow).toContainText("Cancelada");
   await expect(canceledRow).toContainText("No solicitado");
   expect(api.listRequests.at(-1)!.searchParams.get("page")).toBe("2");
   await expect(page.getByRole("button", { name: "Siguiente", exact: true })).toBeDisabled();
 
-  await page.getByLabel("Referencia de pago o correo", { exact: true }).fill("  5F0C9A2E  ");
+  await page.getByLabel("Referencia de soporte o correo", { exact: true }).fill("  5F0C9A2E  ");
   await page.getByRole("combobox", { name: "Estado", exact: true }).selectOption("trial");
   await page.getByLabel("Desde (UTC)", { exact: true }).fill("2026-11-01");
   await page.getByLabel("Hasta (UTC)", { exact: true }).fill("2026-11-17");
@@ -306,7 +309,7 @@ test("suscripciones: descubrible en Gestión, lista con etiqueta simulada, filtr
   expect(api.listRequests.length).toBe(before);
 
   await page.getByLabel("Desde (UTC)", { exact: true }).fill("");
-  await page.getByLabel("Referencia de pago o correo", { exact: true }).fill("nadie");
+  await page.getByLabel("Referencia de soporte o correo", { exact: true }).fill("nadie");
   await page.getByRole("button", { name: "Aplicar filtros", exact: true }).click();
   await expect(page.getByText("No hay suscripciones para estos filtros.")).toBeVisible();
   await capture(page, "list-empty");
@@ -320,7 +323,7 @@ test("suscripciones: descubrible en Gestión, lista con etiqueta simulada, filtr
 test("suscripciones: detalle con ciclo de vida cronológico y estado de correo honesto", async ({ page }) => {
   const api = await mockSubscriptions(page);
   await page.goto("/subscriptions");
-  await page.getByRole("link", { name: simulated.paymentId, exact: true }).click();
+  await page.getByRole("link", { name: simulated.supportReference!, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/subscriptions/${simulated.paymentId}$`));
   // El GUID enruta y consulta, pero lo visible es la referencia de soporte.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(simulated.supportReference!);

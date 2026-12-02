@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/table";
 import { useI18n, useT } from "@/providers/i18n-provider";
 import { useSubscriptions } from "../hooks/use-subscriptions";
-import { formatAmount, formatUtcDay, planLabel, statusLabel } from "../lib/format";
+import { formatAmount, formatUtcDay, planLabel, statusLabel, supportReferenceOf } from "../lib/format";
 import { SUBSCRIPTION_STATUSES, type SubscriptionItem, type SubscriptionStatus } from "../types";
 import { EmailStatusText, ModeBadge, StatusBadge } from "./subscription-badges";
 
@@ -82,13 +82,14 @@ function Period({ item }: { item: SubscriptionItem }) {
   );
 }
 
-function ReferenceLink({ paymentId }: { paymentId: string }) {
+function ReferenceLink({ item }: { item: SubscriptionItem }) {
+  const t = useT();
   return (
     <Link
-      href={`/subscriptions/${encodeURIComponent(paymentId)}`}
+      href={`/subscriptions/${encodeURIComponent(item.paymentId)}`}
       className="font-mono text-[11.5px] leading-5 font-medium break-all text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
     >
-      {paymentId}
+      {supportReferenceOf(item) ?? t("Sin referencia de soporte registrada")}
     </Link>
   );
 }
@@ -133,7 +134,7 @@ export function SubscriptionsList() {
         </div>
         <form onSubmit={applyFilters} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <label className="flex min-w-0 flex-col gap-2 text-sm sm:col-span-2">
-            {t("Referencia de pago o correo")}
+            {t("Referencia de soporte o correo")}
             <Input
               type="search"
               value={draft.q}
@@ -243,7 +244,7 @@ export function SubscriptionsList() {
                         <ModeBadge mode={item.mode} />
                         <StatusBadge status={item.status} />
                       </div>
-                      <ReferenceLink paymentId={item.paymentId} />
+                      <ReferenceLink item={item} />
                       <p className="text-sm font-medium [overflow-wrap:anywhere]">{item.email}</p>
                       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[13px]">
                         <div className="flex flex-col">
@@ -269,7 +270,7 @@ export function SubscriptionsList() {
                 <Table aria-label={t("Suscripciones registradas")} containerProps={{ className: "hidden lg:block" }}>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>{t("Referencia de pago")}</TableHead>
+                      <TableHead>{t("Referencia de soporte")}</TableHead>
                       <TableHead>{t("Correo del pagador")}</TableHead>
                       <TableHead>{t("Modo")}</TableHead>
                       <TableHead>{t("Plan y precio")}</TableHead>
@@ -282,7 +283,7 @@ export function SubscriptionsList() {
                     {result.items.map((item) => (
                       <TableRow key={item.paymentId}>
                         <TableCell className="w-[11.5rem] min-w-[11.5rem] whitespace-normal">
-                          <ReferenceLink paymentId={item.paymentId} />
+                          <ReferenceLink item={item} />
                         </TableCell>
                         <TableCell className="max-w-56 break-all whitespace-normal">{item.email}</TableCell>
                         <TableCell><ModeBadge mode={item.mode} /></TableCell>
