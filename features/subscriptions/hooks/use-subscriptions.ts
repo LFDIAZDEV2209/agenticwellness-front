@@ -1,8 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/http";
-import { fetchSubscription, fetchSubscriptions, isPaymentReference } from "../services/subscriptions-service";
+import {
+  fetchSubscription,
+  fetchSubscriptions,
+  isPaymentReference,
+  resendWelcomeEmail,
+} from "../services/subscriptions-service";
 import type { SubscriptionDetail, SubscriptionFilters, SubscriptionPage } from "../types";
 
 export type SubscriptionsError = "forbidden" | "not-found" | "unavailable";
@@ -75,13 +80,16 @@ export function useSubscriptions() {
 
 export function useSubscriptionDetail(paymentId: string) {
   const valid = isPaymentReference(paymentId);
-  const [revision, setRevision] = useState(0);
+  // `silent`: revalidación tras una acción; conserva el detalle visible en vez del skeleton.
+  const [revision, setRevision] = useState({ value: 0, silent: false });
   const [response, setResponse] = useState<{
     key: string;
+    paymentId: string;
     result: SubscriptionDetail | null;
     error: SubscriptionsError | null;
   } | null>(null);
-  const key = `${paymentId}:${revision}`;
+  const key = `${paymentId}:${revision.value}`;
+  const silent = revision.silent;
 
   useEffect(() => {
     if (!valid) return;
@@ -89,24 +97,95 @@ export function useSubscriptionDetail(paymentId: string) {
     const timer = setTimeout(async () => {
       try {
         const result = await fetchSubscription(paymentId, controller.signal);
-        if (!controller.signal.aborted) setResponse({ key, result, error: null });
+        if (!controller.signal.aborted) setResponse({ key, paymentId, result, error: null });
       } catch (error) {
-        if (!controller.signal.aborted) setResponse({ key, result: null, error: classify(error) });
+        if (controller.signal.aborted) return;
+        const kind = classify(error);
+        setResponse((previous) =>
+          // Una revalidación silenciosa que falla por red no borra el detalle ya mostrado;
+          // 404/403 sí reemplazan la vista porque cambian lo que el operador puede ver.
+          silent && kind === "unavailable" && previous?.paymentId === paymentId && previous.result
+            ? { ...previous, key }
+            : { key, paymentId, result: null, error: kind },
+        );
       }
     }, 0);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [paymentId, valid, key]);
+  }, [paymentId, valid, key, silent]);
 
-  const retry = useCallback(() => setRevision((value) => value + 1), []);
-  if (!valid) return { result: null, error: "not-found" as const, loading: false, retry };
+  const retry = useCallback(() => setRevision((previous) => ({ value: previous.value + 1, silent: false })), []);
+  const refresh = useCallback(() => setRevision((previous) => ({ value: previous.value + 1, silent: true })), []);
+  if (!valid) return { result: null, error: "not-found" as const, loading: false, refreshing: false, retry, refresh };
   const current = response?.key === key;
+  if (!current && silent && response?.paymentId === paymentId && response.result)
+    return { result: response.result, error: null, loading: false, refreshing: true, retry, refresh };
   return {
     result: current ? response.result : null,
     error: current ? response.error : null,
     loading: !current,
+    refreshing: false,
     retry,
+    refresh,
+  };
+}
+
+export type ResendWelcomeOutcome =
+  | { kind: "queued"; recipient: string }
+  | { kind: "not-eligible" | "unavailable" | "not-found" | "forbidden" | "rate-limited" | "failed" };
+
+function classifyResend(error: unknown): Exclude<ResendWelcomeOutcome["kind"], "queued"> {
+  if (error instanceof ApiError) {
+    if (error.status === 409) return "not-eligible";
+    if (error.status === 503) return "unavailable";
+    if (error.status === 404) return "not-found";
+    if (error.status === 403) return "forbidden";
+    if (error.status === 429) return "rate-limited";
+  }
+  return "failed";
+}
+
+/**
+ * Reenvío del correo de bienvenida. Un solo envío a la vez: el ref bloquea
+ * dobles clics antes de que React vuelva a renderizar el botón deshabilitado.
+ * `onSettled` se invoca cuando el estado del servidor pudo cambiar (cola, conflicto o borrado)
+ * para revalidar la traza.
+ */
+export function useResendWelcomeEmail(paymentId: string, onSettled: () => void) {
+  const inFlight = useRef(false);
+  const [state, setState] = useState<{
+    paymentId: string;
+    pending: boolean;
+    outcome: ResendWelcomeOutcome | null;
+  }>({ paymentId, pending: false, outcome: null });
+
+  const resend = useCallback(
+    async (recipient: string): Promise<ResendWelcomeOutcome | null> => {
+      if (inFlight.current) return null;
+      inFlight.current = true;
+      setState({ paymentId, pending: true, outcome: null });
+      let outcome: ResendWelcomeOutcome;
+      try {
+        await resendWelcomeEmail(paymentId);
+        outcome = { kind: "queued", recipient };
+      } catch (error) {
+        outcome = { kind: classifyResend(error) };
+      } finally {
+        inFlight.current = false;
+      }
+      setState({ paymentId, pending: false, outcome });
+      if (outcome.kind === "queued" || outcome.kind === "not-eligible" || outcome.kind === "not-found") onSettled();
+      return outcome;
+    },
+    [paymentId, onSettled],
+  );
+
+  const current = state.paymentId === paymentId;
+  return {
+    pending: current && state.pending,
+    outcome: current ? state.outcome : null,
+    resend,
   };
 }

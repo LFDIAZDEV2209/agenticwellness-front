@@ -8,6 +8,9 @@ import { mkdir } from "node:fs/promises";
  * `paymentId` es GUID, el modo emitido hoy es siempre `simulated` y los eventos usan
  * los `kind` exactos del servicio. `live` solo se usa para verificar que la UI
  * distingue un modo real si algún día existe.
+ * El detalle muestra `supportReference` (`AW-…`) y nunca el GUID, que solo enruta.
+ * El reenvío sigue el borrador `POST …/{paymentId}/resend-email` de Auth:
+ * 202 `{status:"queued"}`, 409 no elegible, 503 correo no disponible, 404 inexistente.
  */
 type Sub = {
   paymentId: string;
@@ -20,6 +23,8 @@ type Sub = {
   confirmedAt: string;
   expiresAt: string;
   emailStatus: "not_requested" | "pending" | "accepted" | "retrying" | "failed" | "skipped" | "unknown";
+  supportReference: string | null;
+  memberName: string | null;
 };
 
 const simulated: Sub = {
@@ -33,6 +38,8 @@ const simulated: Sub = {
   confirmedAt: "2026-11-17T23:30:00Z",
   expiresAt: "2026-12-17T23:30:00Z",
   emailStatus: "accepted",
+  supportReference: "AW-7K2M-9Q4P",
+  memberName: "Persona Sintética",
 };
 const live: Sub = {
   ...simulated,
@@ -43,6 +50,9 @@ const live: Sub = {
   mode: "live",
   status: "expired",
   emailStatus: "unknown",
+  // Auth antiguo o fila sin referencia: la vista no recurre al GUID.
+  supportReference: null,
+  memberName: null,
 };
 // Prueba cancelada antes de pagar: el correo nunca se solicitó.
 const canceled: Sub = {
@@ -54,7 +64,25 @@ const canceled: Sub = {
   confirmedAt: "2026-11-01T09:00:00Z",
   expiresAt: "2026-11-03T09:00:00Z",
   emailStatus: "not_requested",
+  supportReference: "AW-C4NC-3L4D",
 };
+// Pago activo cuyo enlace venció sin canjearse: único caso elegible para reenviar.
+const expiredLink: Sub = {
+  ...simulated,
+  paymentId: "b9aec7f9-eb0b-4b5a-a587-d145762fd24c",
+  email: "enlace.vencido@example.invalid",
+  plan: "annual",
+  amountCents: 11976,
+  confirmedAt: "2026-11-20T17:02:00Z",
+  expiresAt: "2027-11-20T17:02:00Z",
+  supportReference: "AW-R3NV-1A0X",
+  memberName: null,
+};
+const expiredLinkEvents = [
+  { kind: "payment_confirmed", occurredAt: "2026-11-20T17:02:00Z", amountCents: 11976 },
+  { kind: "email_requested", occurredAt: "2026-11-20T17:02:00Z", amountCents: null },
+  { kind: "smtp_accepted", occurredAt: "2026-11-20T17:02:04Z", amountCents: null },
+];
 const missingId = "00000000-0000-4000-8000-000000000404";
 
 const detail = {
@@ -88,10 +116,16 @@ async function mockSubscriptions(
     backendForbidden?: boolean;
     english?: boolean;
     delay?: number;
+    /** Respuesta sintética del reenvío; por defecto 202 en cola. */
+    resendStatus?: 202 | 404 | 409 | 429 | 503;
+    resendDelay?: number;
   } = {},
 ) {
   const listRequests: URL[] = [];
   const detailRequests: URL[] = [];
+  const resendRequests: { url: URL; body: string | null; authorization: string | undefined }[] = [];
+  // Tras un 202 Auth deja el correo pendiente con un intento inmediato.
+  let resendQueued = false;
   let unavailable = options.unavailable ?? false;
   const baseUrl = process.env.E2E_BASE_URL ?? "http://localhost:3062";
   if (options.english) await page.context().addCookies([{ name: "copp_lang", value: "en", url: baseUrl }]);
@@ -122,6 +156,21 @@ async function mockSubscriptions(
       if (url.searchParams.get("q") === "nadie") return reply({ items: [], total: 0, page: 1, pageSize });
       return reply({ items: pageNumber === 1 ? [simulated, live] : [canceled], total: 26, page: pageNumber, pageSize });
     }
+    if (url.pathname.startsWith("/api/auth/erp/subscriptions/") && url.pathname.endsWith("/resend-email")) {
+      const request = route.request();
+      if (request.method() !== "POST") return reply({ detail: "method" }, 405);
+      resendRequests.push({ url, body: request.postData(), authorization: await request.headerValue("authorization") ?? undefined });
+      if (options.resendDelay) await new Promise((resolve) => setTimeout(resolve, options.resendDelay));
+      const status = options.resendStatus ?? 202;
+      if (status === 202) {
+        resendQueued = true;
+        return reply({ status: "queued" }, 202);
+      }
+      if (status === 409) return reply({ code: "welcome_resend_not_eligible" }, 409);
+      if (status === 503) return reply({ code: "welcome_email_unavailable" }, 503);
+      if (status === 429) return reply({ detail: "Too many requests" }, 429);
+      return route.fulfill({ status: 404, body: "" });
+    }
     if (url.pathname.startsWith("/api/auth/erp/subscriptions/")) {
       detailRequests.push(url);
       if (options.delay) await new Promise((resolve) => setTimeout(resolve, options.delay));
@@ -140,6 +189,26 @@ async function mockSubscriptions(
             { kind: "expire", occurredAt: "2026-11-17T10:00:00Z", amountCents: null },
           ],
         });
+      if (id === expiredLink.paymentId) {
+        if (options.resendStatus === 404 && resendRequests.length > 0) return reply({ detail: "not found" }, 404);
+        return reply(
+          resendQueued
+            ? {
+                subscription: { ...expiredLink, emailStatus: "pending" },
+                accountLinked: false,
+                redeemedAt: null,
+                email: { status: "pending", lastRequestedAt: "2026-12-02T17:10:00Z", lastAttemptAt: null, attemptCount: 0, nextAttemptAt: "2026-12-02T17:10:00Z" },
+                events: [...expiredLinkEvents, { kind: "email_requested", occurredAt: "2026-12-02T17:10:00Z", amountCents: null }],
+              }
+            : {
+                subscription: expiredLink,
+                accountLinked: false,
+                redeemedAt: null,
+                email: { status: "accepted", lastRequestedAt: "2026-11-20T17:02:00Z", lastAttemptAt: "2026-11-20T17:02:04Z", attemptCount: 1, nextAttemptAt: null },
+                events: expiredLinkEvents,
+              },
+        );
+      }
       if (id === canceled.paymentId)
         return reply({
           subscription: canceled,
@@ -155,7 +224,7 @@ async function mockSubscriptions(
     }
     return reply([]);
   });
-  return { listRequests, detailRequests, recover: () => { unavailable = false; } };
+  return { listRequests, detailRequests, resendRequests, recover: () => { unavailable = false; } };
 }
 
 async function capture(page: Page, name: string) {
@@ -253,10 +322,15 @@ test("suscripciones: detalle con ciclo de vida cronológico y estado de correo h
   await page.goto("/subscriptions");
   await page.getByRole("link", { name: simulated.paymentId, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/subscriptions/${simulated.paymentId}$`));
-  await expect(page.getByRole("heading", { name: simulated.paymentId, exact: true })).toBeVisible();
+  // El GUID enruta y consulta, pero lo visible es la referencia de soporte.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(simulated.supportReference!);
   expect(api.detailRequests.at(-1)!.pathname).toBe(`/api/auth/erp/subscriptions/${simulated.paymentId}`);
+  await expect(page.getByRole("main")).not.toContainText(simulated.paymentId);
 
   const summary = page.getByRole("region", { name: "Resumen de la suscripción" });
+  await expect(summary).toContainText(`Referencia de soporte${simulated.supportReference}`);
+  await expect(summary).toContainText("MiembroPersona Sintética");
+  await expect(summary.getByText("Referencia de pago", { exact: true })).toHaveCount(0);
   await expect(summary.getByTestId("subscription-mode-simulated")).toHaveText("Simulada");
   await expect(summary).toContainText(simulated.email);
   await expect(summary).toContainText("Cuenta vinculadaSí");
@@ -277,8 +351,12 @@ test("suscripciones: detalle con ciclo de vida cronológico y estado de correo h
     /Suscripción renovada.*US\$/,
   ]);
   await expect(page.getByText(/entregad[oa]/i)).toHaveCount(0);
-  // Solo lectura: ninguna acción que cambie la suscripción.
-  await expect(page.getByRole("main").getByRole("button", { name: /cancelar|renovar|reembols|reenviar|activar/i })).toHaveCount(0);
+  // Ninguna acción sobre la membresía; el reenvío existe pero la cuenta ya está vinculada.
+  await expect(page.getByRole("main").getByRole("button", { name: /cancelar|renovar|reembols|activar/i })).toHaveCount(0);
+  const resend = email.getByRole("button", { name: "Reenviar correo de bienvenida", exact: true });
+  await expect(resend).toBeDisabled();
+  await expect(resend).toHaveAccessibleDescription(/La cuenta ya está vinculada/);
+  await expect(email).toContainText(`Destinatario guardado${simulated.email}`);
   await capture(page, "detail-desktop");
 
   await page.getByRole("link", { name: "Volver a suscripciones" }).click();
@@ -290,7 +368,15 @@ test("suscripciones: detalle sin entrega registrada, vencimiento, cancelación y
   await page.goto(`/subscriptions/${live.paymentId}`);
   const email = page.getByRole("region", { name: "Correo de acceso" });
   await expect(email).toContainText("Entrega no registrada");
+  // Sin referencia de soporte: título genérico y aviso, nunca el GUID.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Detalle de suscripción");
   const summary = page.getByRole("region", { name: "Resumen de la suscripción" });
+  await expect(summary).toContainText("Referencia de soporteSin referencia de soporte registrada");
+  await expect(page.getByRole("main")).not.toContainText(live.paymentId);
+  await expect(email.getByRole("button", { name: "Reenviar correo de bienvenida" })).toHaveAccessibleDescription(
+    "Solo una membresía activa puede recibir un enlace de acceso nuevo.",
+  );
+  await expect(email.getByRole("button", { name: "Reenviar correo de bienvenida" })).toBeDisabled();
   await expect(summary.getByTestId("subscription-mode-live")).toHaveText("Real");
   await expect(summary).toContainText("Cuenta vinculadaNo");
   await expect(summary).toContainText("Sin canjear");
@@ -301,7 +387,11 @@ test("suscripciones: detalle sin entrega registrada, vencimiento, cancelación y
   ]);
 
   await page.goto(`/subscriptions/${canceled.paymentId}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(canceled.supportReference!);
   await expect(page.getByRole("region", { name: "Correo de acceso" })).toContainText("No solicitado");
+  await expect(email.getByRole("button", { name: "Reenviar correo de bienvenida" })).toHaveAccessibleDescription(
+    "Sin pago confirmado no se solicita el correo de acceso.",
+  );
   await expect(summary).toContainText("Sin cobro registrado");
   await expect(summary).toContainText("Precio del plan");
   await expect(summary.getByText("Confirmado", { exact: true })).toHaveCount(0);
@@ -313,12 +403,118 @@ test("suscripciones: detalle sin entrega registrada, vencimiento, cancelación y
   await capture(page, "detail-canceled");
   await page.goto(`/subscriptions/${missingId}`);
   await expect(page.getByRole("main").getByText("No encontramos esta suscripción.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Detalle de suscripción");
   await capture(page, "detail-not-found");
   // Una referencia que no es GUID nunca existe en Auth: no se consulta.
   const before = api.detailRequests.length;
   await page.goto("/subscriptions/no_existe");
   await expect(page.getByRole("main").getByText("No encontramos esta suscripción.")).toBeVisible();
   expect(api.detailRequests.length).toBe(before);
+});
+
+test("suscripciones: reenvío del correo de bienvenida con confirmación, un solo envío y traza actualizada", async ({ page }) => {
+  const api = await mockSubscriptions(page, { resendDelay: 400 });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(`/subscriptions/${expiredLink.paymentId}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(expiredLink.supportReference!);
+  const email = page.getByRole("region", { name: "Correo de acceso" });
+  await expect(email).toContainText(`Destinatario guardado${expiredLink.email}`);
+  const resend = email.getByRole("button", { name: "Reenviar correo de bienvenida", exact: true });
+  await expect(resend).toBeEnabled();
+  await expect(resend).toHaveAccessibleDescription(/El destinatario no se puede cambiar/);
+
+  // Cancelar no envía nada.
+  await resend.click();
+  const dialog = page.getByRole("alertdialog", { name: "¿Reenviar el correo de bienvenida?" });
+  await expect(dialog).toContainText(expiredLink.email);
+  await dialog.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(api.resendRequests).toHaveLength(0);
+
+  await resend.click();
+  await capture(page, "resend-confirm");
+  const detailsBefore = api.detailRequests.length;
+  const confirm = dialog.getByRole("button", { name: "Reenviar correo", exact: true });
+  await confirm.click();
+  // Mientras Auth responde: progreso visible, botones bloqueados y sin segundo envío.
+  const busy = dialog.getByRole("button", { name: "Reenviando…", exact: true });
+  await expect(busy).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Cancelar", exact: true })).toBeDisabled();
+  await busy.dispatchEvent("click");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  await capture(page, "resend-pending");
+
+  await expect(dialog).toHaveCount(0);
+  const status = email.getByRole("status");
+  await expect(status).toContainText(`Correo de bienvenida en cola para ${expiredLink.email}`);
+  await expect(status).toContainText("En cola no significa entregado");
+  await expect(page.getByText(/(?<!no significa )entregad[oa]/i)).toHaveCount(0);
+  expect(api.resendRequests).toHaveLength(1);
+  const [request] = api.resendRequests;
+  expect(request.url.pathname).toBe(`/api/auth/erp/subscriptions/${expiredLink.paymentId}/resend-email`);
+  // Sin destinatario en el cuerpo: Auth usa el correo guardado.
+  expect(request.body ?? "").toBe("");
+  expect(request.authorization).toBe("Bearer synthetic-subscriptions-token");
+
+  // La traza se revalida sin volver al skeleton: ahora hay un envío en cola.
+  await expect.poll(() => api.detailRequests.length).toBeGreaterThan(detailsBefore);
+  await expect(email).toContainText("Envío pendiente");
+  await expect(resend).toBeDisabled();
+  await expect(resend).toHaveAccessibleDescription(/Hay un envío en cola/);
+  await expect(page.getByRole("list", { name: "Línea de tiempo" }).getByRole("listitem")).toHaveCount(4);
+  await expect(page.getByRole("main")).not.toContainText(expiredLink.paymentId);
+  await capture(page, "resend-queued");
+  expect(errors).toEqual([]);
+});
+
+for (const scenario of [
+  {
+    status: 409 as const,
+    message: "No se puede reenviar ahora: hay un envío pendiente, una activación en curso o la membresía ya no es elegible.",
+    refreshes: true,
+  },
+  {
+    status: 503 as const,
+    message: "El servicio de correo no está disponible en este momento. No se puso nada en cola; intenta más tarde.",
+    refreshes: false,
+  },
+  {
+    status: 429 as const,
+    message: "Demasiados intentos seguidos. Espera un momento antes de volver a intentarlo.",
+    refreshes: false,
+  },
+]) {
+  test(`suscripciones: reenvío rechazado (${scenario.status}) se explica sin afirmar envío`, async ({ page }) => {
+    const api = await mockSubscriptions(page, { resendStatus: scenario.status });
+    await page.goto(`/subscriptions/${expiredLink.paymentId}`);
+    const email = page.getByRole("region", { name: "Correo de acceso" });
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(expiredLink.supportReference!);
+    const detailsBefore = api.detailRequests.length;
+    await email.getByRole("button", { name: "Reenviar correo de bienvenida", exact: true }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Reenviar correo", exact: true }).click();
+    await expect(email.getByRole("alert")).toContainText(scenario.message);
+    await expect(email.getByText(/en cola para/)).toHaveCount(0);
+    expect(api.resendRequests).toHaveLength(1);
+    if (scenario.refreshes) await expect.poll(() => api.detailRequests.length).toBeGreaterThan(detailsBefore);
+    else expect(api.detailRequests.length).toBe(detailsBefore);
+    // El detalle sigue visible: un rechazo no reemplaza la traza.
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(expiredLink.supportReference!);
+    await capture(page, `resend-${scenario.status}`);
+  });
+}
+
+test("suscripciones: reenvío sobre una suscripción que ya no existe (404) muestra no encontrado", async ({ page }) => {
+  const api = await mockSubscriptions(page, { resendStatus: 404 });
+  await page.goto(`/subscriptions/${expiredLink.paymentId}`);
+  await page.getByRole("region", { name: "Correo de acceso" })
+    .getByRole("button", { name: "Reenviar correo de bienvenida", exact: true })
+    .click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Reenviar correo", exact: true }).click();
+  await expect(page.getByRole("main").getByText("No encontramos esta suscripción.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Detalle de suscripción");
+  expect(api.resendRequests).toHaveLength(1);
 });
 
 test("suscripciones: sin System.AdminSettings no aparece ni consulta", async ({ page }) => {
@@ -370,9 +566,11 @@ test("suscripciones: móvil e inglés sin desbordamiento", async ({ page }) => {
   await expect(page.getByText("Accepted by the SMTP server").first()).toBeVisible();
   await capture(page, "list-mobile-en");
   expect(await noHorizontalOverflow(page)).toBe(true);
-  await page.goto(`/subscriptions/${simulated.paymentId}`);
+  await page.goto(`/subscriptions/${expiredLink.paymentId}`);
   await expect(page.getByRole("list", { name: "Timeline" })).toBeVisible();
   await expect(page.getByText("Payment confirmed")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(expiredLink.supportReference!);
+  await expect(page.getByRole("button", { name: "Resend welcome email", exact: true })).toBeEnabled();
   await capture(page, "detail-mobile-en");
   expect(await noHorizontalOverflow(page)).toBe(true);
 });
