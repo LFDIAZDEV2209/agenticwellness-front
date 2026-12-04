@@ -13,22 +13,20 @@ import { useAuth } from "@/providers/auth-provider";
 import { useI18n, useT } from "@/providers/i18n-provider";
 import { parameterLabel } from "./motor-parameter-labels";
 import { MotorContentReviewPanel } from "./motor-content-review-panel";
-import { contentReviewerRole } from "../services/motor-content-review-service";
 import {
   compareMotorParameters, readParameterHistory, type MotorParameterDifference, type MotorParameterHistory,
   type MotorParameterValue, type MotorParameterRevision,
 } from "../services/motor-parameter-history-service";
 
 export const parameterHistoryPath = "/settings/motor365-parameters";
-export const parameterHistoryRole = "clinical_admin";
 
 type HistoryResult = MotorParameterHistory | "forbidden" | "error";
 
 export function MotorParameterHistoryPage() {
-  const { hasRole, loading, user } = useAuth();
+  const { hasPermission, loading, user } = useAuth();
   const t = useT();
-  const publish = hasRole(parameterHistoryRole);
-  const sign = hasRole(contentReviewerRole);
+  const publish = hasPermission("Wellness.Parameters.Publish");
+  const sign = !publish && hasPermission("Wellness.Content.Approve");
   const [revision, setRevision] = useState(0);
   return (
     <div className="mx-auto flex w-full max-w-350 min-w-0 flex-col gap-5 px-4 py-5 sm:px-7 sm:py-7">

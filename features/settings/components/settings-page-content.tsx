@@ -27,8 +27,7 @@ import { useT, useI18n } from "@/providers/i18n-provider";
 import { cn } from "@/lib/utils";
 import { ACCENT_COLORS } from "@/lib/config/accent-colors";
 import { useState } from "react";
-import { parameterHistoryPath, parameterHistoryRole } from "./motor-parameter-history-page";
-import { contentReviewerRole } from "../services/motor-content-review-service";
+import { parameterHistoryPath } from "./motor-parameter-history-page";
 import { LegalSettingsSection } from "./legal-acceptances-section";
 
 interface SettingsNavItem {
@@ -105,8 +104,9 @@ export function SettingsPageContent() {
   const { accent, setAccent } = useAccent();
   const { lang, setLang } = useI18n();
   const { can } = useAppContext();
-  const { hasRole } = useAuth();
-  const reviewer = hasRole(contentReviewerRole);
+  const { hasPermission } = useAuth();
+  const canPublish = hasPermission("Wellness.Parameters.Publish");
+  const reviewer = !canPublish && hasPermission("Wellness.Content.Approve");
   const t = useT();
   const [activeSection, setActiveSection] = useState("Apariencia");
   const [density, setDensity] = useState("comodo");
@@ -136,7 +136,7 @@ export function SettingsPageContent() {
         title={t("Configuración")}
         description={t("Personaliza tu experiencia en la plataforma")}
         icon={SettingsIcon}
-        actions={hasRole(parameterHistoryRole) || reviewer ? <Link href={parameterHistoryPath}
+        actions={canPublish || reviewer ? <Link href={parameterHistoryPath}
           className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-input px-3 text-sm font-medium text-foreground hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring">
           {reviewer ? <ShieldCheck className="size-4" aria-hidden /> : <History className="size-4" aria-hidden />}
           {reviewer ? t("Revisión de contenido") : t("Historial de parámetros del Motor 365")}
