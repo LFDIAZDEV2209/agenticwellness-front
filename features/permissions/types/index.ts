@@ -28,11 +28,14 @@ export interface PermissionGroup {
  * Agrupa el catálogo de permisos por `module` y ordena cada grupo por nombre.
  * Se usa para los checkboxes de asignación en usuarios y roles.
  */
+const HIDDEN_MODULES = new Set(["Organizations", "Clinics", "Locations"]);
+
 export function groupPermissionsByModule(
   permissions: Permission[],
 ): PermissionGroup[] {
   const byModule = new Map<string, Permission[]>();
   for (const permission of permissions) {
+    if (HIDDEN_MODULES.has(permission.module)) continue;
     const list = byModule.get(permission.module) ?? [];
     list.push(permission);
     byModule.set(permission.module, list);
