@@ -1,207 +1,304 @@
-import * as THREE from "/three.module.js";
+/**
+ * Orbe Aurora: esfera clara con nubes lavanda, rosa y azul, sin anillo.
+ *
+ * Se dibuja en Canvas 2D (no WebGL): el degradado difuminado del material
+ * necesita pocos píxeles y un blur real, y así el render es determinista en
+ * Chromium/SwiftShader. El lienzo se diseña sobre 200 unidades y se escala a
+ * cualquier tamaño; las capas de expresión (cuerpo y ojos) comparten cámara.
+ */
 
-const renderer = new THREE.WebGLRenderer({
-  antialias: true,
-  alpha: true,
-  preserveDrawingBuffer: true,
-});
-renderer.setPixelRatio(1);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.92;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
-renderer.localClippingEnabled = true;
+const renderer = document.createElement("canvas");
+const ctx = renderer.getContext("2d", { alpha: true });
 
-const scene = new THREE.Scene();
-const studio = new THREE.Scene();
-studio.background = new THREE.Color(0x312b46);
-for (const [position, radius, color, intensity] of [
-  [[-3.8, 5.5, 4], 2.5, 0xfff1fa, 4],
-  [[4.5, 0.2, -1], 2.2, 0x9fe9ff, 2.6],
-  [[1.2, 3.5, -5], 2.9, 0xe6a8ff, 2.2],
-  [[-0.4, -5.5, 1], 3.2, 0x777bff, 2.1],
-]) {
-  const softbox = new THREE.Mesh(
-    new THREE.CircleGeometry(radius, 64),
-    new THREE.MeshBasicMaterial({
-      color: new THREE.Color(color).multiplyScalar(intensity),
-      toneMapped: false,
-    }),
-  );
-  softbox.position.set(...position);
-  softbox.lookAt(0, 0, 0);
-  studio.add(softbox);
-}
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(studio, 0.065).texture;
-scene.environmentIntensity = 0.52;
-pmrem.dispose();
-for (const mesh of studio.children) {
-  mesh.geometry.dispose();
-  mesh.material.dispose();
+/** Gradiente radial con paradas relativas al radio de la elipse. */
+function radial(context, stops) {
+  const gradient = context.createRadialGradient(0, 0, 0, 0, 0, 1);
+  for (const [offset, color] of stops) gradient.addColorStop(offset, color);
+  return gradient;
 }
 
-const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
-camera.position.set(0, 0.9, 12.2);
-camera.lookAt(0, -0.05, 0);
-const key = new THREE.DirectionalLight(0xfff4fb, 2.25);
-key.position.set(-3.5, 4.5, 5);
-key.castShadow = true;
-key.shadow.mapSize.set(2048, 2048);
-key.shadow.radius = 3;
-key.shadow.bias = -0.0004;
-Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 });
-scene.add(key);
-const fill = new THREE.DirectionalLight(0x67e8f9, 1.15);
-fill.position.set(5.5, -1.8, -0.6);
-scene.add(fill);
-const bounce = new THREE.DirectionalLight(0x8d9aff, 0.55);
-bounce.position.set(0, -4, 0.8);
-scene.add(bounce);
-const rim = new THREE.DirectionalLight(0xe879f9, 2.2);
-rim.position.set(2.5, 2, -5);
-scene.add(rim);
-
-function gradient(stops, horizontal = false) {
-  const canvas = document.createElement("canvas");
-  canvas.width = horizontal ? 512 : 4;
-  canvas.height = horizontal ? 4 : 256;
-  const ctx = canvas.getContext("2d");
-  const colors = ctx.createLinearGradient(0, 0, horizontal ? 512 : 0, horizontal ? 0 : 256);
-  for (const [offset, color] of stops) colors.addColorStop(offset, color);
-  ctx.fillStyle = colors;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
+/** Elipse difuminada en coordenadas de diseño (200 × 200). */
+function blob(context, { x, y, rx, ry, rotate = 0, stops, blur, alpha = 1 }) {
+  context.save();
+  context.globalAlpha = alpha;
+  context.translate(x, y);
+  context.rotate(rotate);
+  context.scale(rx, ry);
+  context.filter = `blur(${blur}px)`;
+  context.fillStyle = radial(context, stops);
+  context.beginPath();
+  context.arc(0, 0, 1, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
 }
 
-const radius = 1.55;
-const surfaces = {
-  perla: {
-    stops: [[0, "#e6defe"], [0.2, "#9b83f3"], [0.52, "#4c3fd6"], [1, "#292880"]],
-    roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.24,
-    iridescence: 0.5, iridescenceIOR: 1.6, iridescenceThicknessRange: [220, 480],
-    sheen: 0.7, sheenRoughness: 0.35, sheenColor: new THREE.Color("#7dd3fc"),
-  },
-  vidrio: {
-    stops: [[0, "#e9e4ff"], [0.35, "#a78bfa"], [0.7, "#5b4fe0"], [1, "#2a2470"]],
-    roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.06,
-    transmission: 0.32, thickness: 2.4, ior: 1.42, iridescence: 0.35,
-    emissive: new THREE.Color("#5b46c9"), emissiveIntensity: 0.4,
-  },
-  ceramica: {
-    stops: [[0, "#c9bafb"], [0.26, "#8a72ec"], [0.6, "#4535c9"], [1, "#16224f"]],
-    roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.45,
-    sheen: 0.45, sheenRoughness: 0.55, sheenColor: new THREE.Color("#5eead4"),
-  },
-};
-
-function createOrb(concept) {
-  const root = new THREE.Group();
-  const { stops, ...surface } = surfaces[concept];
-  const sphere = new THREE.Mesh(
-    new THREE.SphereGeometry(radius, 160, 120),
-    new THREE.MeshPhysicalMaterial({ ...surface, map: gradient(stops), envMapIntensity: 0.6 }),
+/** Borde suave: recorta el lienzo con un alfa radial casi opaco. */
+function feather(canvas, radius) {
+  const mask = document.createElement("canvas");
+  mask.width = canvas.width;
+  mask.height = canvas.height;
+  const context = mask.getContext("2d");
+  const gradient = context.createRadialGradient(
+    canvas.width / 2,
+    canvas.height / 2,
+    0,
+    canvas.width / 2,
+    canvas.height / 2,
+    radius,
   );
-  sphere.castShadow = concept !== "vidrio";
-  sphere.receiveShadow = true;
-  root.add(sphere);
+  gradient.addColorStop(0.982, "#fff");
+  gradient.addColorStop(1, "transparent");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, mask.width, mask.height);
+  const output = canvas.getContext("2d");
+  output.globalCompositeOperation = "destination-in";
+  output.drawImage(mask, 0, 0);
+  output.globalCompositeOperation = "source-over";
+}
 
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(2.38, 0.105, 48, 400),
-    new THREE.MeshPhysicalMaterial({
-      map: gradient([[0,"#22d3ee"], [0.28,"#6366f1"], [0.5,"#d946ef"], [0.72,"#6366f1"], [1,"#22d3ee"]], true),
-      roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.12,
-      emissive: new THREE.Color("#6d28d9"), emissiveIntensity: 0.18, iridescence: 0.3,
-    }),
+/** Grano fino para evitar bandas en los degradados. */
+function grain(context, box, unit) {
+  const size = Math.max(96, Math.round(box / 2));
+  const tile = document.createElement("canvas");
+  tile.width = size;
+  tile.height = size;
+  const tileContext = tile.getContext("2d");
+  const image = tileContext.createImageData(size, size);
+  let seed = 0x9e3779b9;
+  for (let i = 0; i < image.data.length; i += 4) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const value = (seed >>> 16) & 0xff;
+    image.data[i] = image.data[i + 1] = image.data[i + 2] = value;
+    image.data[i + 3] = 13;
+  }
+  tileContext.putImageData(image, 0, 0);
+  context.save();
+  context.globalCompositeOperation = "overlay";
+  context.globalAlpha = 0.5;
+  context.imageSmoothingEnabled = true;
+  context.drawImage(tile, 0, 0, box, box);
+  context.restore();
+}
+
+function drawBody(target, size) {
+  const unit = size / 200;
+  const center = size / 2;
+  const radius = 92 * unit;
+  const layer = document.createElement("canvas");
+  layer.width = layer.height = size;
+  const context = layer.getContext("2d");
+
+  context.beginPath();
+  context.arc(center, center, radius, 0, Math.PI * 2);
+  context.clip();
+
+  const base = context.createRadialGradient(
+    center * 0.98,
+    center * 0.74,
+    0,
+    center,
+    center,
+    radius * 1.32,
   );
-  ring.rotation.set(Math.PI / 2 + 0.22, 0, 0.24, "ZXY");
-  ring.position.y = -0.18;
-  ring.scale.z = 0.42;
-  ring.castShadow = true;
-  ring.receiveShadow = true;
-  root.add(ring);
+  base.addColorStop(0, "#fffdfe");
+  base.addColorStop(0.3, "#fdf9ff");
+  base.addColorStop(0.58, "#f6eeff");
+  base.addColorStop(0.82, "#eee1fd");
+  base.addColorStop(1, "#e6d6f9");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
 
-  const eyes = new THREE.Group();
-  const eyeMaterial = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color("#f4fdff"), emissive: new THREE.Color("#cffafe"),
-    emissiveIntensity: 0.55, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.12,
+  const u = (value) => value * unit;
+  const blobs = [
+    // Lóbulo lavanda de la izquierda.
+    {
+      x: u(56),
+      y: u(74),
+      rx: u(58),
+      ry: u(52),
+      rotate: -0.28,
+      blur: u(9),
+      stops: [
+        [0, "rgba(166,120,232,1)"],
+        [0.45, "rgba(183,141,240,.62)"],
+        [1, "rgba(201,172,246,0)"],
+      ],
+    },
+    // Banda azul diagonal que cruza la esfera.
+    {
+      x: u(112),
+      y: u(118),
+      rx: u(74),
+      ry: u(34),
+      rotate: -0.33,
+      blur: u(10),
+      stops: [
+        [0, "rgba(74,88,221,.9)"],
+        [0.42, "rgba(101,114,233,.58)"],
+        [1, "rgba(143,155,250,0)"],
+      ],
+    },
+    // Núcleo índigo del extremo derecho.
+    {
+      x: u(154),
+      y: u(94),
+      rx: u(34),
+      ry: u(24),
+      rotate: -0.38,
+      blur: u(8),
+      stops: [
+        [0, "rgba(59,70,196,.9)"],
+        [0.5, "rgba(84,96,218,.5)"],
+        [1, "rgba(111,124,240,0)"],
+      ],
+    },
+    // Rosa cálido arriba a la derecha.
+    {
+      x: u(150),
+      y: u(48),
+      rx: u(34),
+      ry: u(26),
+      rotate: 0.28,
+      blur: u(9),
+      stops: [
+        [0, "rgba(236,143,192,.95)"],
+        [0.5, "rgba(240,167,205,.55)"],
+        [1, "rgba(245,195,222,0)"],
+      ],
+    },
+    // Halo azul frío abajo a la izquierda.
+    {
+      x: u(60),
+      y: u(154),
+      rx: u(50),
+      ry: u(26),
+      rotate: 0.17,
+      blur: u(10),
+      stops: [
+        [0, "rgba(130,178,255,.8)"],
+        [0.55, "rgba(168,203,255,.42)"],
+        [1, "rgba(207,227,255,0)"],
+      ],
+    },
+    // Rosa tenue en el borde superior.
+    {
+      x: u(72),
+      y: u(32),
+      rx: u(32),
+      ry: u(20),
+      rotate: -0.14,
+      alpha: 0.5,
+      blur: u(9),
+      stops: [
+        [0, "rgba(236,143,192,.95)"],
+        [0.5, "rgba(240,167,205,.55)"],
+        [1, "rgba(245,195,222,0)"],
+      ],
+    },
+  ];
+  for (const item of blobs) blob(context, item);
+
+  // Luz blanca superior: el material se lee como perla, no como mancha.
+  blob(context, {
+    x: u(99),
+    y: u(52),
+    rx: u(56),
+    ry: u(40),
+    blur: u(9),
+    stops: [
+      [0, "rgba(255,255,255,.9)"],
+      [1, "rgba(255,255,255,0)"],
+    ],
   });
-  root.add(eyes);
-  return { root, sphere, ring, eyes, eyeMaterial };
+  blob(context, {
+    x: u(58),
+    y: u(102),
+    rx: u(26),
+    ry: u(18),
+    alpha: 0.35,
+    blur: u(10),
+    stops: [
+      [0, "rgba(255,255,255,.9)"],
+      [1, "rgba(255,255,255,0)"],
+    ],
+  });
+
+  const inner = context.createRadialGradient(
+    center,
+    center * 0.86,
+    radius * 0.55,
+    center,
+    center,
+    radius * 1.02,
+  );
+  inner.addColorStop(0.62, "rgba(91,74,154,0)");
+  inner.addColorStop(0.9, "rgba(91,74,154,.10)");
+  inner.addColorStop(1, "rgba(74,59,134,.22)");
+  context.fillStyle = inner;
+  context.fillRect(0, 0, size, size);
+
+  grain(context, size, unit);
+
+  context.beginPath();
+  context.arc(center, center, radius - 0.5 * unit, 0, Math.PI * 2);
+  context.strokeStyle = "rgba(255,255,255,.5)";
+  context.lineWidth = 0.8 * unit;
+  context.stroke();
+
+  feather(layer, radius);
+  target.drawImage(layer, 0, 0);
 }
 
-function setEyes({ eyes, eyeMaterial }, [gx, gy], blink) {
-  for (const eye of eyes.children) eye.geometry.dispose();
-  eyes.clear();
-  const thickness = 0.05 * (1 - blink * 0.35);
+/** Ojos abiertos, entornados, cerrados o con mirada lateral. */
+function drawEyes(target, size, { blink, gaze }) {
+  const unit = size / 200;
+  const center = size / 2;
+  const openness = Math.max(0, Math.min(1, 1 - blink));
+  const shift = gaze[0] * 4 * unit;
+  const lift = gaze[1] * 3 * unit;
+  const context = target;
+
   for (const side of [-1, 1]) {
-    const cx = side * 0.27 + gx * 0.14;
-    const cy = 0.07 + gy * 0.09;
-    const points = Array.from({ length: 25 }, (_, i) => {
-      const t = i / 24 - 0.5;
-      const theta = cx + t * 0.24;
-      const phi = cy + 0.085 * (1 - blink) * (1 - 4 * t * t);
-      const r = radius + 0.012;
-      return new THREE.Vector3(r * Math.sin(theta) * Math.cos(phi), r * Math.sin(phi), r * Math.cos(theta) * Math.cos(phi));
-    });
-    const arc = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 48, thickness, 16, false);
-    eyes.add(new THREE.Mesh(arc, eyeMaterial));
-    for (const point of [points[0], points.at(-1)]) {
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(thickness, 16, 12), eyeMaterial);
-      cap.position.copy(point);
-      eyes.add(cap);
+    const x = center + side * 20 * unit + shift;
+    const y = center - 12 * unit + lift;
+    const rx = 6.4 * unit;
+    const ry = Math.max(1.1 * unit, 8.8 * unit * openness);
+    context.beginPath();
+    context.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    context.fillStyle = "rgba(65,56,117,.74)";
+    context.fill();
+
+    if (openness > 0.35) {
+      context.beginPath();
+      context.arc(
+        x - 1.8 * unit,
+        y - 3.6 * unit,
+        2 * unit * openness,
+        0,
+        Math.PI * 2,
+      );
+      context.fillStyle = "rgba(255,255,255,.78)";
+      context.fill();
     }
   }
 }
 
-const front = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
-const back = front.clone().negate();
-
-window.renderOrb = ({ concept, size, yaw, pitch, gaze, blink, breath }, passes) => {
-  renderer.setSize(size, size);
-  const orb = createOrb(concept);
-  const { root, sphere, ring, eyes, eyeMaterial } = orb;
-  root.rotation.set(pitch, yaw, 0);
-  root.scale.setScalar(1 + breath * 0.012);
-  scene.add(root);
-  setEyes(orb, gaze, blink);
-
-  try {
-    // Conserva la misma sombra de contacto en todos los pases.
-    renderer.shadowMap.autoUpdate = true;
-    renderer.render(scene, camera);
-    renderer.shadowMap.autoUpdate = false;
-
-    const images = {};
-    for (const { name, layer, blink: openness = blink, gaze: direction = gaze } of passes) {
-      if (layer === "eyes" || layer === "full") setEyes(orb, direction, openness);
-      ring.visible = layer === "full" || layer.startsWith("ring-");
-      ring.material.clippingPlanes = layer === "ring-front" ? [front] : layer === "ring-back" ? [back] : [];
-      eyes.visible = layer === "full" || layer === "eyes";
-      sphere.visible = layer !== "ring-back";
-      sphere.material.colorWrite = layer === "full" || layer === "body";
-      renderer.render(scene, camera);
-      images[name] = renderer.domElement.toDataURL("image/png").split(",")[1];
-    }
-    return images;
-  } finally {
-    scene.remove(root);
-    root.traverse((object) => {
-      if (object.isMesh) object.geometry.dispose();
-    });
-    for (const material of [sphere.material, ring.material, eyeMaterial]) {
-      material.map?.dispose();
-      material.dispose();
-    }
+window.renderOrb = ({ size, gaze = [0, 0], blink = 0 }, passes) => {
+  renderer.width = renderer.height = size;
+  const images = {};
+  for (const {
+    name,
+    layer,
+    blink: openness = blink,
+    gaze: direction = gaze,
+  } of passes) {
+    ctx.clearRect(0, 0, size, size);
+    if (layer !== "eyes") drawBody(ctx, size);
+    if (layer !== "body")
+      drawEyes(ctx, size, { blink: openness, gaze: direction });
+    images[name] = renderer.toDataURL("image/png").split(",")[1];
   }
+  return images;
 };
 
-const gl = renderer.getContext();
-const debug = gl.getExtension("WEBGL_debug_renderer_info");
-window.orbRenderer = {
-  three: THREE.REVISION,
-  gpu: debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
-};
+window.orbRenderer = { mode: "aurora", renderer: "canvas2d" };

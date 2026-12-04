@@ -1,57 +1,57 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <!-- Perla Iris faux-3D, ≥48 px. Anillo partido: tramo trasero bajo la esfera, delantero encima. -->
+  <!-- Orbe Aurora (≥48 px): esfera clara con nubes lavanda, rosa y azul. Sin anillo. -->
   <defs>
-    <radialGradient id="pb" cx="34%" cy="26%" r="80%">
-      <stop offset="0" stop-color="#efe9ff"/>
-      <stop offset=".28" stop-color="#9b83f3"/>
-      <stop offset=".66" stop-color="#5052d4"/>
-      <stop offset="1" stop-color="#3d3da5"/>
+    <radialGradient id="ab" cx="50%" cy="38%" r="62%">
+      <stop offset="0" stop-color="#fffdfe"/>
+      <stop offset=".3" stop-color="#fdf9ff"/>
+      <stop offset=".6" stop-color="#f6eeff"/>
+      <stop offset=".84" stop-color="#eee1fd"/>
+      <stop offset="1" stop-color="#e6d6f9"/>
     </radialGradient>
-    <radialGradient id="pao" cx="40%" cy="34%" r="66%">
-      <stop offset=".62" stop-color="#140f3d" stop-opacity="0"/>
-      <stop offset="1" stop-color="#140f3d" stop-opacity=".27"/>
+    <radialGradient id="al" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#a678e8"/>
+      <stop offset=".45" stop-color="#b78df0" stop-opacity=".62"/>
+      <stop offset="1" stop-color="#c9acf6" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="prim" cx="38%" cy="30%" r="72%">
-      <stop offset=".8" stop-color="#67e8f9" stop-opacity="0"/>
-      <stop offset=".97" stop-color="#7dd3fc" stop-opacity=".75"/>
-      <stop offset="1" stop-color="#7dd3fc" stop-opacity="0"/>
+    <radialGradient id="aband" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#4a58dd" stop-opacity=".98"/>
+      <stop offset=".42" stop-color="#6572e9" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#8f9bfa" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="pspec" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#fff" stop-opacity=".95"/>
-      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    <radialGradient id="aind" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#3b46c4" stop-opacity=".9"/>
+      <stop offset=".5" stop-color="#5460da" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#6f7cf0" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="pr" x1="4" y1="40" x2="60" y2="24" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#d946ef"/>
-      <stop offset=".5" stop-color="#6366f1"/>
-      <stop offset="1" stop-color="#22d3ee"/>
-    </linearGradient>
-    <linearGradient id="prb" x1="4" y1="40" x2="60" y2="24" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#9d2fb3"/>
-      <stop offset=".5" stop-color="#3f3fb8"/>
-      <stop offset="1" stop-color="#1695ab"/>
-    </linearGradient>
-    <clipPath id="pfront"><rect x="0" y="33" width="64" height="31"/></clipPath>
-    <clipPath id="psph"><circle cx="32" cy="30" r="18"/></clipPath>
+    <radialGradient id="arose" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ec8fc0" stop-opacity=".95"/>
+      <stop offset=".5" stop-color="#f0a7cd" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#f5c3de" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="asky" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#82b2ff" stop-opacity=".8"/>
+      <stop offset=".55" stop-color="#a8cbff" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#cfe3ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ainner" cx="50%" cy="42%" r="58%">
+      <stop offset=".62" stop-color="#5b4a9a" stop-opacity="0"/>
+      <stop offset=".9" stop-color="#5b4a9a" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#4a3b86" stop-opacity=".22"/>
+    </radialGradient>
+    <clipPath id="ac"><circle cx="32" cy="32" r="29"/></clipPath>
   </defs>
-  <!-- Tramo trasero del anillo (más oscuro: está en sombra, detrás). -->
-  <ellipse cx="32" cy="33" rx="27.5" ry="7.6" transform="rotate(-14 32 33)" stroke="url(#prb)" stroke-width="2.8"/>
-  <!-- Esfera: base + oclusión + rim aqua + especular. -->
-  <circle cx="32" cy="30" r="18" fill="url(#pb)"/>
-  <circle cx="32" cy="30" r="18" fill="url(#pao)"/>
-  <circle cx="32" cy="30" r="18" fill="url(#prim)"/>
-  <ellipse cx="24.4" cy="20.2" rx="6" ry="4.5" transform="rotate(-32 25.2 19.6)" fill="url(#pspec)" opacity=".85"/>
-  <!-- Sombra del anillo sobre la esfera (contacto). -->
-  <g clip-path="url(#psph)">
-    <g transform="rotate(-14 32 33)">
-      <ellipse cx="32" cy="31.6" rx="27.5" ry="7.6" stroke="#140f3d" stroke-opacity=".38" stroke-width="2.6" clip-path="url(#pfront)"/>
-    </g>
+  <circle cx="32" cy="32" r="29" fill="url(#ab)"/>
+  <g clip-path="url(#ac)">
+    <ellipse cx="18" cy="23" rx="18" ry="16" transform="rotate(-16 18 23)" fill="url(#al)"/>
+    <ellipse cx="36" cy="36" rx="23" ry="10" transform="rotate(-19 36 36)" fill="url(#aband)"/>
+    <ellipse cx="49" cy="30" rx="10" ry="7" transform="rotate(-22 49 30)" fill="url(#aind)"/>
+    <ellipse cx="48" cy="15" rx="11" ry="8" transform="rotate(16 48 15)" fill="url(#arose)"/>
+    <ellipse cx="19" cy="49" rx="16" ry="8" transform="rotate(10 19 49)" fill="url(#asky)"/>
+    <circle cx="32" cy="32" r="29" fill="url(#ainner)"/>
   </g>
-  <!-- Ojos con volumen: sombra inferior + trazo claro. -->
-  <path d="M24.6 30.6q2.4-3.1 4.8 0M34.6 30.6q2.4-3.1 4.8 0" stroke="#140f3d" stroke-opacity=".3" stroke-width="2.6" stroke-linecap="round" transform="translate(0 .9)"/>
-  <path d="M24.6 30.6q2.4-3.1 4.8 0M34.6 30.6q2.4-3.1 4.8 0" stroke="#f4fdff" stroke-width="2.5" stroke-linecap="round"/>
-  <!-- Tramo delantero del anillo + brillo especular fino. -->
-  <g transform="rotate(-14 32 33)">
-    <ellipse cx="32" cy="33" rx="27.5" ry="7.6" stroke="url(#pr)" stroke-width="3" clip-path="url(#pfront)"/>
-    <ellipse cx="32" cy="32.4" rx="27" ry="7" stroke="#fff" stroke-opacity=".45" stroke-width=".7" clip-path="url(#pfront)"/>
-  </g>
+  <circle cx="32" cy="32" r="28.5" stroke="#fff" stroke-opacity=".5" stroke-width=".8"/>
+  <ellipse cx="25" cy="29" rx="2.7" ry="4" fill="#413875" fill-opacity=".8"/>
+  <ellipse cx="39" cy="29" rx="2.7" ry="4" fill="#413875" fill-opacity=".8"/>
+  <circle cx="24.2" cy="27.6" r=".9" fill="#fff" fill-opacity=".8"/>
+  <circle cx="38.2" cy="27.6" r=".9" fill="#fff" fill-opacity=".8"/>
 </svg>

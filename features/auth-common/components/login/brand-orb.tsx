@@ -3,7 +3,13 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 const assets = "/brand/perla-iris";
-const names = ["ring-back", "body", "eyes-open", "eyes-half", "eyes-closed", "eyes-gaze", "ring-front"] as const;
+const names = [
+  "body",
+  "eyes-open",
+  "eyes-half",
+  "eyes-closed",
+  "eyes-gaze",
+] as const;
 const preference = "(prefers-reduced-motion: no-preference)";
 
 function subscribe(listener: () => void) {
@@ -36,7 +42,6 @@ function ExpressionLayers({ onFailure }: { onFailure: () => void }) {
           onError={onFailure}
         />
       ))}
-      <span className="presence-ring-sheen" />
     </div>
   );
 }
@@ -45,7 +50,11 @@ export function BrandOrb() {
   const stage = useRef<HTMLDivElement>(null);
   const [baseLoaded, setBaseLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
-  const animate = useSyncExternalStore(subscribe, () => matchMedia(preference).matches, () => false);
+  const animate = useSyncExternalStore(
+    subscribe,
+    () => matchMedia(preference).matches,
+    () => false,
+  );
 
   useEffect(() => {
     const orb = stage.current;
@@ -55,13 +64,16 @@ export function BrandOrb() {
     let next: ReturnType<typeof setTimeout>;
     let end: ReturnType<typeof setTimeout>;
     const blink = () => {
-      next = setTimeout(() => {
-        orb.setAttribute("data-blink", "");
-        end = setTimeout(() => {
-          orb.removeAttribute("data-blink");
-          blink();
-        }, 150);
-      }, 4000 + Math.random() * 5000);
+      next = setTimeout(
+        () => {
+          orb.setAttribute("data-blink", "");
+          end = setTimeout(() => {
+            orb.removeAttribute("data-blink");
+            blink();
+          }, 150);
+        },
+        2600 + Math.random() * 1600,
+      );
     };
     blink();
 
@@ -71,10 +83,21 @@ export function BrandOrb() {
       orb.style.removeProperty("--orb-y");
     };
     const move = (event: Event) => {
-      if (!fine.matches || !(event instanceof PointerEvent) || event.pointerType !== "mouse") return;
+      if (
+        !fine.matches ||
+        !(event instanceof PointerEvent) ||
+        event.pointerType !== "mouse"
+      )
+        return;
       const { left, top, width, height } = scene.getBoundingClientRect();
-      orb.style.setProperty("--orb-x", `${(event.clientX - left) / width * 2 - 1}`);
-      orb.style.setProperty("--orb-y", `${(event.clientY - top) / height * 2 - 1}`);
+      orb.style.setProperty(
+        "--orb-x",
+        `${((event.clientX - left) / width) * 2 - 1}`,
+      );
+      orb.style.setProperty(
+        "--orb-y",
+        `${((event.clientY - top) / height) * 2 - 1}`,
+      );
     };
     scene.addEventListener("pointermove", move, { passive: true });
     scene.addEventListener("pointerleave", reset);
@@ -91,12 +114,25 @@ export function BrandOrb() {
   }, [animate, baseLoaded, failed]);
 
   return (
-    <div ref={stage} className="presence-orb" data-expression-fallback={failed || undefined} aria-hidden="true">
+    <div
+      ref={stage}
+      className="presence-orb"
+      data-expression-fallback={failed || undefined}
+      aria-hidden="true"
+    >
       <span className="presence-orb-shadow" />
       <div className="presence-orb-frame">
         <picture className="presence-orb-base">
-          <source type="image/webp" srcSet={`${assets}/hero-800.webp 800w, ${assets}/hero-1400.webp 1400w`} sizes="(min-width: 1024px) min(46vw, 640px), 232px" />
-          <source type="image/png" srcSet={`${assets}/hero-800.png 800w, ${assets}/hero-1400.png 1400w`} sizes="(min-width: 1024px) min(46vw, 640px), 232px" />
+          <source
+            type="image/webp"
+            srcSet={`${assets}/hero-800.webp 800w, ${assets}/hero-1400.webp 1400w`}
+            sizes="(min-width: 1024px) min(46vw, 640px), 232px"
+          />
+          <source
+            type="image/png"
+            srcSet={`${assets}/hero-800.png 800w, ${assets}/hero-1400.png 1400w`}
+            sizes="(min-width: 1024px) min(46vw, 640px), 232px"
+          />
           <img
             src={`${assets}/hero-800.png`}
             width={800}
@@ -109,7 +145,9 @@ export function BrandOrb() {
             onLoad={() => setBaseLoaded(true)}
           />
         </picture>
-        {animate && baseLoaded && !failed && <ExpressionLayers onFailure={() => setFailed(true)} />}
+        {animate && baseLoaded && !failed && (
+          <ExpressionLayers onFailure={() => setFailed(true)} />
+        )}
       </div>
     </div>
   );
