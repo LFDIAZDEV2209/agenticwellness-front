@@ -30,7 +30,7 @@ async function mockReview(page: Page, approval?: Partial<Record<MotorDraft["cont
     const reply = (json: unknown, status = 200) => route.fulfill({ json, status });
     if (path === "/api/auth/refresh") return reply({ accessToken: "synthetic-review-test", expiresIn: 3600 });
     if (path === "/api/auth/me") return reply({
-      id: actor, email: "qa@example.invalid", firstName: "Andrea", lastName: "Morales", roles: ["content_reviewer"], permissions: [],
+      id: actor, email: "qa@example.invalid", firstName: "Andrea", lastName: "Morales", roles: ["content_reviewer"], permissions: ["Wellness.Content.Approve"],
     });
     if (path === "/api/v1/me/context") return reply({ userId: actor, clinics: [], onboardingCompleted: true, employeeStatus: "Active" });
     if (path === draftPath) return reply(rows);
