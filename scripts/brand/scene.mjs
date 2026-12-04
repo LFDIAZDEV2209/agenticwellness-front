@@ -261,11 +261,11 @@ function drawEyes(target, size, { blink, gaze }) {
   for (const side of [-1, 1]) {
     const x = center + side * 20 * unit + shift;
     const y = center - 12 * unit + lift;
-    const rx = 6.4 * unit;
-    const ry = Math.max(1.1 * unit, 8.8 * unit * openness);
+    const rx = 8.4 * unit;
+    const ry = Math.max(1.1 * unit, 11.4 * unit * openness);
     context.beginPath();
     context.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-    context.fillStyle = "rgba(65,56,117,.74)";
+    context.fillStyle = "rgba(30,27,75,.9)";
     context.fill();
 
     if (openness > 0.35) {
@@ -273,7 +273,7 @@ function drawEyes(target, size, { blink, gaze }) {
       context.arc(
         x - 1.8 * unit,
         y - 3.6 * unit,
-        2 * unit * openness,
+        2.4 * unit * openness,
         0,
         Math.PI * 2,
       );
