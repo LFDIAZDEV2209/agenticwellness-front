@@ -184,3 +184,73 @@ test("distingue publicación histórica, aprobación no vigente y revocación en
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(writes).toEqual([]);
 });
+
+test("usa la última base almacenada tras una reversión y no la cambia sin confirmación", async ({ page }) => {
+  let latest = 3;
+  const writes: unknown[] = [];
+  const revision = (version: number) => ({
+    version, engineVersion: "5.2", changedBy: null, reason: "Referencia de prueba", publishedAt: null,
+    defaults: version === 1,
+  });
+  const parameters = (version: number) => ({ floorF: version === 4 ? 1275 : version === 3 ? 1250 : 1200 });
+  await page.route("**/api/**", async route => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    const reply = (json: unknown, status = 200) => route.fulfill({ json, status });
+    if (path === "/api/auth/refresh") return reply({ accessToken: "synthetic-publisher-test", expiresIn: 3600 });
+    if (path === "/api/auth/me") return reply({
+      id: "qa-editor", email: "qa@example.invalid", firstName: "Ana", lastName: "QA",
+      roles: [], permissions: ["Wellness.Parameters.Publish"],
+    });
+    if (path === "/api/v1/me/context") return reply({
+      userId: "qa-editor", clinics: [], onboardingCompleted: true, employeeStatus: "Active",
+    });
+    if (path === draftPath && req.method() === "POST") {
+      const body = req.postDataJSON();
+      writes.push(body);
+      if (writes.length === 1) latest = 4;
+      if (body.expectedVersion !== latest) return reply({ error: "version_conflict" }, 409);
+      return reply({
+        id: "draft-editor", contentKind: "parameters", parameters: body.params, reason: body.reason,
+        createdBy: "qa-editor", hash: "c".repeat(64), baseVersion: latest, status: "pending",
+        publishedVersion: null, approval: null, revocation: null,
+      });
+    }
+    if (path === draftPath) return reply([]);
+    if (path === motorPath + "/parameters/versions") {
+      return reply({ versions: Array.from({ length: latest }, (_, i) => revision(latest - i)), currentVersion: 2 });
+    }
+    const match = path.match(/parameters\/versions\/(\d+)$/);
+    if (match) {
+      const version = Number(match[1]);
+      return reply({ revision: revision(version), parameters: parameters(version) });
+    }
+    return reply({});
+  });
+
+  await page.goto("/settings/motor365-parameters");
+  const editor = page.getByRole("region", { name: "Crear borrador de parámetros", exact: true });
+  const floor = editor.getByLabel("Piso energético femenino", { exact: true });
+  const reason = editor.getByLabel("Motivo del cambio");
+  const save = editor.getByRole("button", { name: "Guardar borrador", exact: true });
+  await expect(editor.getByText("Versión base 3", { exact: true })).toBeVisible();
+  await expect(floor).toHaveValue("1250");
+  await floor.fill("1300");
+  await reason.fill("Ajuste sintético");
+  await save.click();
+  await expect(editor.getByRole("alert")).toContainText("ya no es la última publicada");
+  await expect(floor).toHaveValue("1300");
+  await expect(reason).toHaveValue("Ajuste sintético");
+  expect(writes).toEqual([{ params: { floorF: 1300 }, reason: "Ajuste sintético", expectedVersion: 3 }]);
+
+  await editor.getByRole("button", { name: "Cargar la versión más reciente (descarta tus cambios)" }).click();
+  await expect(editor.getByText("Versión base 4", { exact: true })).toBeVisible();
+  await expect(floor).toHaveValue("1275");
+  await expect(reason).toHaveValue("");
+  await floor.fill("1300");
+  await reason.fill("Ajuste revisado");
+  await save.click();
+  await expect(editor.getByRole("status").filter({ hasText: "Borrador guardado" })).toBeVisible();
+  expect(writes).toHaveLength(2);
+  expect(writes[1]).toEqual({ params: { floorF: 1300 }, reason: "Ajuste revisado", expectedVersion: 4 });
+});

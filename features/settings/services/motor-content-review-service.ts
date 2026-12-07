@@ -44,6 +44,13 @@ export function stageMotorBundle(kind: MotorBundleKind, expectedVersion: number,
   });
 }
 
+/** Registra un borrador de parámetros; no publica ni aprueba. El backend rechaza una base desactualizada (409). */
+export function stageParameterDraft(params: Record<string, MotorParameterValue>, reason: string, expectedVersion: number, signal: AbortSignal) {
+  return apiFetch<MotorDraft>(path, {
+    method: "POST", body: JSON.stringify({ params, reason, expectedVersion }), signal, cache: "no-store",
+  });
+}
+
 export function readMotorDrafts(signal: AbortSignal) {
   return apiFetch<MotorDraft[]>(path, { signal, cache: "no-store" });
 }

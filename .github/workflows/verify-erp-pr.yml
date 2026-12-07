@@ -33,6 +33,7 @@ jobs:
           yarn lint
           yarn i18n:check
           yarn config:test
+          node --test scripts/motor-parameter-draft.test.mjs
 
       - name: Compilar ERP
         run: yarn build

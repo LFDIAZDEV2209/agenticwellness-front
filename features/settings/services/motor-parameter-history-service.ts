@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api/http";
 import { env } from "@/lib/config/env";
+import { latestStoredVersion } from "../lib/motor-parameter-draft";
 
 const versionPath = `${env.apiUrl}/api/v1/erp/motor365/parameters/versions`;
 
@@ -21,7 +22,7 @@ export interface MotorParameterHistory {
   currentVersion?: number | null;
 }
 
-interface MotorParameterVersion {
+export interface MotorParameterVersion {
   revision: MotorParameterRevision;
   parameters: Record<string, MotorParameterValue>;
 }
@@ -33,6 +34,19 @@ export function readParameterVersion(version: number, signal: AbortSignal) {
 export function readParameterHistory(signal: AbortSignal, before?: number) {
   const query = before === undefined ? "" : `?before=${before}`;
   return apiFetch<MotorParameterHistory>(versionPath + query, { signal, cache: "no-store" });
+}
+
+/**
+ * Revisión base para un borrador: la fila almacenada más reciente del historial inmutable y su detalle
+ * exacto. No usa `currentVersion`, que tras una reversión puede apuntar a una versión anterior.
+ */
+export async function readLatestStoredParameters(signal: AbortSignal): Promise<MotorParameterVersion> {
+  const history = await readParameterHistory(signal);
+  const version = latestStoredVersion(history.versions);
+  if (version === undefined) throw new Error("motor365_parameter_history_empty");
+  const detail = await readParameterVersion(version, signal);
+  if (detail.revision.version !== version) throw new Error("motor365_parameter_version_mismatch");
+  return detail;
 }
 
 export async function compareMotorParameters(previous: number, current: number, signal: AbortSignal) {
