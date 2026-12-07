@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,10 +8,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api/http";
 import { useI18n } from "@/providers/i18n-provider";
-import { parameterLabel } from "./motor-parameter-labels";
+import { goalLabel, parameterLabel } from "./motor-parameter-labels";
 import { stageParameterDraft, type MotorDraft } from "../services/motor-content-review-service";
 import { readLatestStoredParameters, type MotorParameterVersion } from "../services/motor-parameter-history-service";
-import { buildParameterPatch, editableFields, type FieldProblem, type ParameterField } from "../lib/motor-parameter-draft";
+import { bandFields, buildParameterPatch, editableFields, type FieldProblem, type ParameterField } from "../lib/motor-parameter-draft";
 
 type BaseState = MotorParameterVersion | "forbidden" | "unavailable" | "disabled" | "error";
 type SaveError = "stale" | "invalid" | "forbidden" | "unavailable" | "disabled" | "error" | "unchanged" | "fields" | "reason";
@@ -116,7 +116,9 @@ function ParameterFields({ base, stamp, onReload, onCreated, onEdit }: {
 }) {
   const { lang, t } = useI18n();
   const reasonId = useId();
+  const bandHint = useId();
   const [fields] = useState(() => editableFields(base.parameters));
+  const [bands] = useState(() => bandFields(base.parameters));
   const [values, setValues] = useState<Record<string, string>>({});
   const [reason, setReason] = useState("");
   const [problems, setProblems] = useState<Record<string, FieldProblem>>({});
@@ -158,7 +160,7 @@ function ParameterFields({ base, stamp, onReload, onCreated, onEdit }: {
 
   async function save() {
     if (request.current) return;
-    const { patch, changed, problems: found } = buildParameterPatch(fields, values);
+    const { patch, changed, problems: found } = buildParameterPatch(fields, values, bands);
     setProblems(found);
     if (Object.keys(found).length > 0) { setError("fields"); focusFirstProblem(); return; }
     if (changed.length === 0) { setError("unchanged"); return; }
@@ -184,7 +186,14 @@ function ParameterFields({ base, stamp, onReload, onCreated, onEdit }: {
     integer: () => t("Ingresa un número entero."),
     min: field => t("El mínimo es {value}.", { value: format.format(field.min ?? 0) }),
     max: field => t("El máximo es {value}.", { value: format.format(field.max ?? 0) }),
+    order: () => t("Debe ser mayor que el límite inferior."),
   };
+  const renderField = (field: ParameterField, label: ReactNode, describedBy?: string) => <NumberField key={field.path}
+    field={field} label={label} describedBy={describedBy}
+    value={values[field.path] ?? String(field.value)} changed={field.path in values}
+    current={format.format(field.value)} problem={problems[field.path] && problemText[problems[field.path]](field)}
+    range={rangeText(field)}
+    onChange={raw => edit(field.path, raw, field.value)} />;
   const errorText: Record<Exclude<SaveError, "stale">, string> = {
     invalid: "El motor rechazó los valores. Revisa los rangos y la relación entre campos, como semanas en definición menor que su intervalo de descarga.",
     forbidden: "No tienes permiso para crear borradores de parámetros.",
@@ -207,13 +216,25 @@ function ParameterFields({ base, stamp, onReload, onCreated, onEdit }: {
         {group ? t(groupTitles[group] ?? group) : t("Generales")}
       </legend>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {rows.map(field => <NumberField key={field.path} field={field} label={parameterLabel(field.path, t)}
-          value={values[field.path] ?? String(field.value)} changed={field.path in values}
-          current={format.format(field.value)} problem={problems[field.path] && problemText[problems[field.path]](field)}
-          range={rangeText(field)}
-          onChange={raw => edit(field.path, raw, field.value)} />)}
+        {rows.map(field => renderField(field, parameterLabel(field.path, t)))}
       </div>
     </fieldset>)}
+    {bands.length > 0 && <fieldset className="min-w-0 rounded-xl border p-3 sm:p-4">
+      <legend className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("Banda de ajuste")}</legend>
+      <p id={bandHint} className="mb-3 text-xs leading-relaxed text-muted-foreground">
+        {t("El límite inferior debe ser menor que el superior. Pérdida de peso y definición usan valores entre -2 y 0; ganancia muscular, entre 0 y 2. Si cambias un límite se guarda la banda completa de ese objetivo.")}
+      </p>
+      <div className="grid gap-3 lg:grid-cols-3">
+        {bands.map(band => {
+          const goal = goalLabel(band.goal, t);
+          return <fieldset key={band.path} className="grid min-w-0 gap-3 rounded-lg border p-3">
+            <legend className="px-1 text-sm font-medium">{goal}</legend>
+            {renderField(band.lo, <><span className="sr-only">{goal} · </span>{t("Límite inferior")}</>, bandHint)}
+            {renderField(band.hi, <><span className="sr-only">{goal} · </span>{t("Límite superior")}</>, bandHint)}
+          </fieldset>;
+        })}
+      </div>
+    </fieldset>}
     <label htmlFor={reasonId} className="grid gap-1 font-medium">{t("Motivo del cambio")}
       <Textarea id={reasonId} value={reason} maxLength={500} required rows={3}
         aria-invalid={error === "reason" || undefined}
@@ -233,9 +254,10 @@ function ParameterFields({ base, stamp, onReload, onCreated, onEdit }: {
   </form>;
 }
 
-function NumberField({ field, label, value, changed, current, range, problem, onChange }: {
+function NumberField({ field, label, describedBy, value, changed, current, range, problem, onChange }: {
   field: ParameterField;
-  label: string;
+  label: ReactNode;
+  describedBy?: string;
   value: string;
   changed: boolean;
   current: string;
@@ -247,9 +269,11 @@ function NumberField({ field, label, value, changed, current, range, problem, on
   const id = useId();
   return <div className="grid min-w-0 content-start gap-1">
     <label htmlFor={id} className="font-medium">{label}</label>
-    <Input id={id} inputMode={field.integer ? "numeric" : "decimal"} autoComplete="off" value={value}
+    {/* Los teclados numéricos móviles no siempre ofrecen el signo menos: los rangos negativos usan texto. */}
+    <Input id={id} inputMode={field.min !== undefined && field.min < 0 ? "text" : field.integer ? "numeric" : "decimal"}
+      autoComplete="off" value={value}
       className="tabular-nums data-[changed=true]:border-primary" data-changed={changed}
-      aria-invalid={problem ? true : undefined} aria-describedby={`${id}-hint${problem ? ` ${id}-error` : ""}`}
+      aria-invalid={problem ? true : undefined} aria-describedby={[`${id}-hint`, problem && `${id}-error`, describedBy].filter(Boolean).join(" ")}
       onChange={event => onChange(event.target.value)} />
     <span id={`${id}-hint`} className="text-xs text-muted-foreground">
       {t("Publicado: {value}", { value: current })}{range ? ` · ${t("Rango {range}", { range })}` : ""}

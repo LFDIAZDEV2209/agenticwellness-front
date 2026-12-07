@@ -6940,5 +6940,9 @@
   "Cambia al menos un valor antes de guardar.": "Cambia al menos un valor antes de guardar.",
   "Corrige los campos marcados.": "Corrige los campos marcados.",
   "Describe el motivo del cambio.": "Describe el motivo del cambio.",
-  "Guardar crea un borrador pendiente. Un profesional debe aprobarlo y luego se publica por separado; los planes no cambian hasta publicar.": "Guardar crea un borrador pendiente. Un profesional debe aprobarlo y luego se publica por separado; los planes no cambian hasta publicar."
+  "Guardar crea un borrador pendiente. Un profesional debe aprobarlo y luego se publica por separado; los planes no cambian hasta publicar.": "Guardar crea un borrador pendiente. Un profesional debe aprobarlo y luego se publica por separado; los planes no cambian hasta publicar.",
+  "Límite inferior": "Límite inferior",
+  "Límite superior": "Límite superior",
+  "Debe ser mayor que el límite inferior.": "Debe ser mayor que el límite inferior.",
+  "El límite inferior debe ser menor que el superior. Pérdida de peso y definición usan valores entre -2 y 0; ganancia muscular, entre 0 y 2. Si cambias un límite se guarda la banda completa de ese objetivo.": "El límite inferior debe ser menor que el superior. Pérdida de peso y definición usan valores entre -2 y 0; ganancia muscular, entre 0 y 2. Si cambias un límite se guarda la banda completa de ese objetivo."
 }

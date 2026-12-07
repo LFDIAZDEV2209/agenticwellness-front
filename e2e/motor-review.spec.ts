@@ -254,3 +254,58 @@ test("usa la última base almacenada tras una reversión y no la cambia sin conf
   expect(writes).toHaveLength(2);
   expect(writes[1]).toEqual({ params: { floorF: 1300 }, reason: "Ajuste revisado", expectedVersion: 4 });
 });
+
+test("edita bandas de ajuste: rechaza límites invertidos sin perder cambios y envía la banda completa", async ({ page }) => {
+  const writes: unknown[] = [];
+  const revision = { version: 2, engineVersion: "5.2", changedBy: null, reason: "Referencia de prueba", publishedAt: null, defaults: false };
+  const parameters = { floorF: 1200, band: { bajar: [-0.75, -0.25], masa: [0.1, 0.35], def: [-0.5, -0.1] } };
+  await page.route("**/api/**", async route => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    const reply = (json: unknown, status = 200) => route.fulfill({ json, status });
+    if (path === "/api/auth/refresh") return reply({ accessToken: "synthetic-publisher-test", expiresIn: 3600 });
+    if (path === "/api/auth/me") return reply({
+      id: "qa-editor", email: "qa@example.invalid", firstName: "Ana", lastName: "QA",
+      roles: [], permissions: ["Wellness.Parameters.Publish"],
+    });
+    if (path === "/api/v1/me/context") return reply({
+      userId: "qa-editor", clinics: [], onboardingCompleted: true, employeeStatus: "Active",
+    });
+    if (path === draftPath && req.method() === "POST") {
+      const body = req.postDataJSON();
+      writes.push(body);
+      return reply({
+        id: "draft-band", contentKind: "parameters", parameters: body.params, reason: body.reason,
+        createdBy: "qa-editor", hash: "d".repeat(64), baseVersion: 2, status: "pending",
+        publishedVersion: null, approval: null, revocation: null,
+      });
+    }
+    if (path === draftPath) return reply([]);
+    if (path === motorPath + "/parameters/versions") return reply({ versions: [revision], currentVersion: 2 });
+    if (/parameters\/versions\/2$/.test(path)) return reply({ revision, parameters });
+    return reply({});
+  });
+
+  await page.goto("/settings/motor365-parameters");
+  const editor = page.getByRole("region", { name: "Crear borrador de parámetros", exact: true });
+  const bands = editor.getByRole("group", { name: "Banda de ajuste", exact: true });
+  await expect(bands).toContainText("entre -2 y 0");
+  const masaLo = bands.getByLabel("Ganancia muscular · Límite inferior", { exact: true });
+  const masaHi = bands.getByLabel("Ganancia muscular · Límite superior", { exact: true });
+  await expect(masaLo).toHaveValue("0.1");
+  await expect(masaHi).toHaveValue("0.35");
+  await masaLo.fill("0.4");
+  await editor.getByLabel("Motivo del cambio").fill("Ajuste de banda");
+  const save = editor.getByRole("button", { name: "Guardar borrador", exact: true });
+  await save.click();
+  await expect(editor.getByText("Debe ser mayor que el límite inferior.", { exact: true })).toBeVisible();
+  await expect(masaHi).toHaveAttribute("aria-invalid", "true");
+  await expect(masaHi).toBeFocused();
+  await expect(masaLo).toHaveValue("0.4");
+  expect(writes).toEqual([]);
+
+  await masaHi.fill("0.6");
+  await save.click();
+  await expect(editor.getByRole("status").filter({ hasText: "Borrador guardado" })).toBeVisible();
+  expect(writes).toEqual([{ params: { band: { masa: [0.4, 0.6] } }, reason: "Ajuste de banda", expectedVersion: 2 }]);
+});

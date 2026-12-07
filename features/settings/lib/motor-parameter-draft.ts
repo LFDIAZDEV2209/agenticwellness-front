@@ -48,7 +48,7 @@ function isObject(value: Value | undefined): value is { [property: string]: Valu
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-/** Campos numéricos editables. Las bandas (arreglos) quedan fuera del formulario y no se envían. */
+/** Campos numéricos escalares editables. Las bandas (arreglos) se editan aparte con `bandFields`. */
 export function editableFields(parameters: Record<string, Value>, prefix = ""): ParameterField[] {
   return Object.keys(parameters).flatMap(key => {
     const path = prefix ? `${prefix}.${key}` : key;
@@ -60,7 +60,44 @@ export function editableFields(parameters: Record<string, Value>, prefix = ""): 
   });
 }
 
-export type FieldProblem = "required" | "number" | "integer" | "min" | "max";
+// Bandas de ajuste por objetivo: [inferior, superior], espejo de la validación del backend.
+const bandBounds: Record<string, { min: number; max: number }> = {
+  bajar: { min: -2, max: 0 },
+  masa: { min: 0, max: 2 },
+  def: { min: -2, max: 0 },
+};
+
+export interface BandField {
+  goal: string;
+  /** Ruta del objetivo en los parámetros, p. ej. `band.bajar`. */
+  path: string;
+  /** Campos escalares de cada límite (`band.bajar.lo` y `band.bajar.hi`) con el rango del objetivo. */
+  lo: ParameterField;
+  hi: ParameterField;
+}
+
+function isBandPair(value: Value | undefined): value is [number, number] {
+  return Array.isArray(value) && value.length === 2 && value.every(item => typeof item === "number" && Number.isFinite(item));
+}
+
+/** Bandas editables por objetivo conocido. Los objetivos sin regla o con forma inesperada no se exponen. */
+export function bandFields(parameters: Record<string, Value>): BandField[] {
+  const band = parameters.band;
+  if (!isObject(band)) return [];
+  return Object.keys(bandBounds).flatMap(goal => {
+    const pair = band[goal];
+    if (!isBandPair(pair)) return [];
+    const { min, max } = bandBounds[goal];
+    const path = `band.${goal}`;
+    return [{
+      goal, path,
+      lo: { path: `${path}.lo`, value: pair[0], integer: false, min, max },
+      hi: { path: `${path}.hi`, value: pair[1], integer: false, min, max },
+    }];
+  });
+}
+
+export type FieldProblem = "required" | "number" | "integer" | "min" | "max" | "order";
 
 export function fieldProblem(field: ParameterField, raw: string): FieldProblem | undefined {
   const text = raw.trim().replace(",", ".");
@@ -78,8 +115,15 @@ export function parseFieldValue(raw: string) {
   return Number(raw.trim().replace(",", "."));
 }
 
-/** Construye un parche parcial anidado solo con los valores que cambiaron. */
-export function buildParameterPatch(fields: readonly ParameterField[], values: Readonly<Record<string, string>>) {
+/**
+ * Construye un parche parcial anidado solo con los valores que cambiaron. Una banda modificada se envía
+ * completa (`band.<objetivo>: [inferior, superior]`); las bandas sin cambios se omiten.
+ */
+export function buildParameterPatch(
+  fields: readonly ParameterField[],
+  values: Readonly<Record<string, string>>,
+  bands: readonly BandField[] = [],
+) {
   const patch: Record<string, Value> = {};
   const changed: string[] = [];
   const problems: Record<string, FieldProblem> = {};
@@ -97,6 +141,22 @@ export function buildParameterPatch(fields: readonly ParameterField[], values: R
       node = node[part] as Record<string, Value>;
     }
     node[parts[parts.length - 1]] = value;
+  }
+  for (const band of bands) {
+    const read = (field: ParameterField) => {
+      const raw = values[field.path] ?? String(field.value);
+      const problem = fieldProblem(field, raw);
+      if (problem) problems[field.path] = problem;
+      return problem ? undefined : parseFieldValue(raw);
+    };
+    const lo = read(band.lo);
+    const hi = read(band.hi);
+    if (lo === undefined || hi === undefined) continue;
+    if (lo >= hi) { problems[band.hi.path] = "order"; continue; }
+    if (lo === band.lo.value && hi === band.hi.value) continue;
+    changed.push(band.path);
+    if (!isObject(patch.band)) patch.band = {};
+    (patch.band as Record<string, Value>)[band.goal] = [lo, hi];
   }
   return { patch, changed, problems };
 }

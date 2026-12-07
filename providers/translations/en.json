@@ -6960,5 +6960,9 @@
   "Cambia al menos un valor antes de guardar.": "Change at least one value before saving.",
   "Corrige los campos marcados.": "Fix the highlighted fields.",
   "Describe el motivo del cambio.": "Describe the reason for the change.",
-  "Guardar crea un borrador pendiente. Un profesional debe aprobarlo y luego se publica por separado; los planes no cambian hasta publicar.": "Saving creates a pending draft. A professional must approve it and it is then published separately; plans do not change until publication."
+  "Guardar crea un borrador pendiente. Un profesional debe aprobarlo y luego se publica por separado; los planes no cambian hasta publicar.": "Saving creates a pending draft. A professional must approve it and it is then published separately; plans do not change until publication.",
+  "Límite inferior": "Lower limit",
+  "Límite superior": "Upper limit",
+  "Debe ser mayor que el límite inferior.": "It must be greater than the lower limit.",
+  "El límite inferior debe ser menor que el superior. Pérdida de peso y definición usan valores entre -2 y 0; ganancia muscular, entre 0 y 2. Si cambias un límite se guarda la banda completa de ese objetivo.": "The lower limit must be less than the upper limit. Weight loss and definition use values from -2 to 0; muscle gain, from 0 to 2. Changing one limit saves that goal's full range."
 }
