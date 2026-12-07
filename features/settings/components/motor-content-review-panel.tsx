@@ -15,6 +15,7 @@ import { MotorApprovalReceipt } from "./motor-approval-receipt";
 import { MotorContentPreview } from "./motor-content-preview";
 import { MotorContentDraftForm } from "./motor-content-draft-form";
 import { MotorParameterDraftForm } from "./motor-parameter-draft-form";
+import { MotorParameterImpactPreview } from "./motor-parameter-impact-preview";
 
 const states = { pending: "Pendiente", approved: "Aprobado", expired: "Vencido", revoked: "Revocado" } as const;
 
@@ -251,6 +252,8 @@ function DraftDetails({ draft, publish, sign, userId, onUpdated, onBusy, renderD
             : renderDiff(diff, draft.baseVersion)}
         </div>
       </div>
+      {kind === "parameters" && draft.publishedVersion === null && (draft.status === "pending" || draft.status === "approved") &&
+        <MotorParameterImpactPreview draft={draft} />}
       <details className="group rounded-xl border">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">
           {t("Ver datos de auditoría")} <ChevronDown aria-hidden className="size-4 text-muted-foreground group-open:rotate-180" />
