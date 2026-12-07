@@ -22,6 +22,10 @@ const configLabels: Record<string, string> = {
 };
 const paceLabels: Record<string, string> = { s: "Ritmo bajo", m: "Ritmo moderado", max: "Ritmo máximo" };
 
+export function goalLabel(goal: string, t: ReturnType<typeof useT>) {
+  return goalLabels[goal] ? t(goalLabels[goal]) : goal;
+}
+
 export function parameterLabel(path: string, t: ReturnType<typeof useT>) {
   if (parameterLabels[path]) return t(parameterLabels[path]);
   const [group, goal, pace] = path.split(".");

@@ -33,6 +33,7 @@ jobs:
           yarn lint
           yarn i18n:check
           yarn config:test
+          node --test scripts/motor-parameter-draft.test.mjs scripts/motor-parameter-impact.test.mjs
 
       - name: Compilar ERP
         run: yarn build
@@ -47,7 +48,9 @@ jobs:
         run: yarn e2e e2e/motor-timeline.spec.ts --project=chromium-desktop --reporter=line
 
       - name: Probar revisión profesional y permisos de firma
-        run: yarn playwright test -c playwright.motor-review.config.ts
+        run: |
+          yarn playwright test -c playwright.motor-review.config.ts
+          yarn playwright test -c playwright.motor-impact.config.ts
 
       # KAN-152: política de IA, consultas, pruebas de respuestas y avisos legales (API simulada).
       - name: Probar IA segura y avisos legales

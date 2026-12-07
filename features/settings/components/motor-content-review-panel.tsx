@@ -14,6 +14,8 @@ import { parameterDiff, readParameterVersion, type MotorParameterDifference } fr
 import { MotorApprovalReceipt } from "./motor-approval-receipt";
 import { MotorContentPreview } from "./motor-content-preview";
 import { MotorContentDraftForm } from "./motor-content-draft-form";
+import { MotorParameterDraftForm } from "./motor-parameter-draft-form";
+import { MotorParameterImpactPreview } from "./motor-parameter-impact-preview";
 
 const states = { pending: "Pendiente", approved: "Aprobado", expired: "Vencido", revoked: "Revocado" } as const;
 
@@ -52,6 +54,7 @@ export function MotorContentReviewPanel({ publish, sign, userId, onChange, rende
   const [activeId, setActiveId] = useState<string>();
   const [attempt, setAttempt] = useState(0);
   const [mutating, setMutating] = useState(false);
+  const [draftStamp, setDraftStamp] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     void readMotorDrafts(controller.signal).then(
@@ -85,6 +88,10 @@ export function MotorContentReviewPanel({ publish, sign, userId, onChange, rende
         <p role="alert">{t("No se pudieron consultar las revisiones profesionales.")}</p>
         <Button type="button" variant="outline" onClick={() => { setDrafts(undefined); setAttempt(value => value + 1); }}>{t("Reintentar")}</Button>
       </div> : <div className="grid min-w-0 gap-4 @container/review">
+        {publish && <MotorParameterDraftForm stamp={draftStamp} onCreated={draft => {
+          setDrafts(rows => Array.isArray(rows) ? [draft, ...rows] : rows);
+          selectDraft(draft.id);
+        }} />}
         {publish && <MotorContentDraftForm onCreated={draft => {
           setDrafts(rows => Array.isArray(rows) ? [draft, ...rows] : rows);
           selectDraft(draft.id);
@@ -135,6 +142,7 @@ export function MotorContentReviewPanel({ publish, sign, userId, onChange, rende
               <DraftDetails key={active.id} draft={active} publish={publish} sign={sign} userId={userId}
               renderDiff={renderDiff} onBusy={setMutating} onUpdated={updated => {
                 setDrafts(rows => Array.isArray(rows) ? rows.map(row => row.id === updated.id ? updated : row) : rows);
+                setDraftStamp(value => value + 1);
                 onChange();
               }} /></> : <div className="grid min-h-62 place-content-center justify-items-start px-6 py-8 sm:px-10">
                 <span className="mb-4 grid size-11 place-items-center rounded-xl bg-primary/8 text-foreground">
@@ -244,6 +252,8 @@ function DraftDetails({ draft, publish, sign, userId, onUpdated, onBusy, renderD
             : renderDiff(diff, draft.baseVersion)}
         </div>
       </div>
+      {kind === "parameters" && draft.publishedVersion === null && (draft.status === "pending" || draft.status === "approved") &&
+        <MotorParameterImpactPreview draft={draft} />}
       <details className="group rounded-xl border">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">
           {t("Ver datos de auditoría")} <ChevronDown aria-hidden className="size-4 text-muted-foreground group-open:rotate-180" />
