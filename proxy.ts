@@ -4,8 +4,13 @@ import { NextResponse, type NextRequest } from "next/server";
 /** Impide servir el laboratorio antes de iniciar el stream del layout. */
 export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  // Runtime veto: an image built with the menu enabled can still retire
+  // appointment routes without rebuilding. A runtime flag cannot enable a
+  // module whose build-time flag is off.
+  const appointmentsAvailable =
+    APPOINTMENTS_ENABLED && process.env.APPOINTMENTS_RUNTIME_ENABLED !== "false";
   if (
-    !APPOINTMENTS_ENABLED &&
+    !appointmentsAvailable &&
     (path === "/appointments" ||
       path.startsWith("/appointments/") ||
       path === "/patients/appointments")

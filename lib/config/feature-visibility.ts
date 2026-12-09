@@ -1,4 +1,8 @@
-/** Citas se conserva para reactivación explícita; no se expone por defecto. */
+/**
+ * Citas se conserva para reactivación explícita; no se expone por defecto.
+ * El proxy permite bloquear sus URLs en tiempo de ejecución con
+ * APPOINTMENTS_RUNTIME_ENABLED=false, aunque el menú se haya compilado activo.
+ */
 export const APPOINTMENTS_ENABLED =
   process.env.NEXT_PUBLIC_APPOINTMENTS_ENABLED === "true";
 
