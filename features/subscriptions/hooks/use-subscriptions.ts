@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/http";
 import {
+  deleteSubscription,
   fetchSubscription,
   fetchSubscriptions,
   isPaymentReference,
@@ -187,5 +188,60 @@ export function useResendWelcomeEmail(paymentId: string, onSettled: () => void) 
     pending: current && state.pending,
     outcome: current ? state.outcome : null,
     resend,
+  };
+}
+
+export type DeleteSubscriptionOutcome = {
+  kind: "deleted" | "not-eligible" | "not-found" | "forbidden" | "failed";
+};
+
+function classifyDelete(error: unknown): Exclude<DeleteSubscriptionOutcome["kind"], "deleted"> {
+  if (error instanceof ApiError) {
+    // Cualquier 409 se trata como no elegible (`subscription_delete_not_eligible`).
+    if (error.status === 409) return "not-eligible";
+    if (error.status === 404) return "not-found";
+    if (error.status === 403) return "forbidden";
+  }
+  return "failed";
+}
+
+/**
+ * Eliminación de una suscripción simulada. Sin borrado optimista: la vista solo cambia
+ * con la respuesta de Auth. Un solo envío a la vez (el ref bloquea dobles clics).
+ * `onSettled` revalida el detalle cuando el estado del servidor pudo cambiar o es incierto
+ * (conflicto, ya eliminada o fallo de red); un `403` no cambia nada y no revalida.
+ */
+export function useDeleteSubscription(paymentId: string, onSettled: () => void) {
+  const inFlight = useRef(false);
+  const [state, setState] = useState<{
+    paymentId: string;
+    pending: boolean;
+    outcome: DeleteSubscriptionOutcome | null;
+  }>({ paymentId, pending: false, outcome: null });
+
+  const remove = useCallback(async (): Promise<DeleteSubscriptionOutcome | null> => {
+    if (inFlight.current) return null;
+    inFlight.current = true;
+    setState({ paymentId, pending: true, outcome: null });
+    let outcome: DeleteSubscriptionOutcome;
+    try {
+      await deleteSubscription(paymentId);
+      outcome = { kind: "deleted" };
+    } catch (error) {
+      outcome = { kind: classifyDelete(error) };
+    } finally {
+      inFlight.current = false;
+    }
+    // Tras el éxito la vista navega a la lista: se conserva `pending` para no reactivar la acción.
+    setState({ paymentId, pending: outcome.kind === "deleted", outcome });
+    if (outcome.kind !== "deleted" && outcome.kind !== "forbidden") onSettled();
+    return outcome;
+  }, [paymentId, onSettled]);
+
+  const current = state.paymentId === paymentId;
+  return {
+    pending: current && state.pending,
+    outcome: current ? state.outcome : null,
+    remove,
   };
 }

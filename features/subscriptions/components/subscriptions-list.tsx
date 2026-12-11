@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
-import { Info, ReceiptText, RefreshCw } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CheckCircle2, Info, ReceiptText, RefreshCw, X } from "lucide-react";
 import { SectionHeader } from "@/components/layout/section-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/table";
 import { useI18n, useT } from "@/providers/i18n-provider";
 import { useSubscriptions } from "../hooks/use-subscriptions";
+import { takeDeletedSubscription } from "../lib/delete-eligibility";
 import { formatAmount, formatUtcDay, planLabel, statusLabel, supportReferenceOf } from "../lib/format";
 import { SUBSCRIPTION_STATUSES, type SubscriptionItem, type SubscriptionStatus } from "../types";
 import { EmailStatusText, ModeBadge, StatusBadge } from "./subscription-badges";
@@ -94,6 +95,57 @@ function ReferenceLink({ item }: { item: SubscriptionItem }) {
   );
 }
 
+/**
+ * Aviso tras eliminar una suscripción simulada: se lee una sola vez del registro que deja la
+ * eliminación confirmada (nunca de la URL). La región viva existe vacía desde el montaje y recibe el foco:
+ * la acción que el operador usó ya no existe y el aviso se anuncia de forma fiable.
+ */
+function DeletedNotice() {
+  const t = useT();
+  const [notice, setNotice] = useState<{ reference: string | null } | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const deleted = takeDeletedSubscription();
+    if (!deleted) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- aviso de un solo uso tras eliminar, intencional
+    setNotice(deleted);
+  }, []);
+
+  useEffect(() => {
+    if (notice) ref.current?.focus();
+  }, [notice]);
+
+  return (
+    // Vacía no ocupa espacio (compensa el gap) pero sigue en el árbol de accesibilidad.
+    <div ref={ref} role="status" tabIndex={-1} className="-mb-5 outline-none has-[>div]:mb-0">
+      {notice && (
+        <div className="flex items-start gap-3 rounded-2xl border border-success/30 bg-success-soft p-4 text-success-soft-foreground">
+          <CheckCircle2 aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
+            <p className="font-semibold [overflow-wrap:anywhere]">
+              {notice.reference
+                ? t("Se eliminó la suscripción simulada {reference}.", { reference: notice.reference })
+                : t("Se eliminó la suscripción simulada.")}
+            </p>
+            <p>{t("Ya no aparece en esta lista. Ninguna cuenta de usuario se modificó.")}</p>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("Cerrar aviso")}
+            onClick={() => setNotice(null)}
+            className="text-current hover:bg-success/10"
+          >
+            <X aria-hidden="true" />
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function SubscriptionsList() {
   const t = useT();
   const { lang } = useI18n();
@@ -122,6 +174,7 @@ export function SubscriptionsList() {
 
   return (
     <>
+      <DeletedNotice />
       <SubscriptionsReadingKey />
 
       <section aria-label={t("Filtros de suscripciones")} className="rounded-2xl border border-border bg-card p-4 sm:p-5">

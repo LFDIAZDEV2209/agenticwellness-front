@@ -37,6 +37,14 @@ export function resendWelcomeEmail(paymentId: string): Promise<SubscriptionResen
   });
 }
 
+/**
+ * Elimina (borrado lógico en Auth) una suscripción simulada elegible. `204` = eliminada;
+ * `404` = inexistente o ya eliminada; `409` = vinculada o canjeada. No toca cuentas de usuario.
+ */
+export function deleteSubscription(paymentId: string): Promise<void> {
+  return apiFetch<void>(`${base()}/${encodeURIComponent(paymentId)}`, { method: "DELETE" });
+}
+
 /** Auth enruta el detalle con `{paymentId:guid}`: otra forma nunca existe. */
 export function isPaymentReference(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
