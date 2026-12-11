@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { LanguageToggle } from "@/components/ui/LanguageToggle";
 import { BrandLockup } from "@/features/auth-common/components/login/brand-lockup";
 import { LoginBrandPanel } from "@/features/auth-common/components/login/login-brand-panel";
+import type { VitaPearlHandle } from "@/components/brand/vita-pearl/vita-pearl";
 import "./presence.css";
 
 const fallbackError = "Error inesperado. Intenta de nuevo.";
@@ -40,7 +41,15 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [succeeded, setSucceeded] = useState(false);
   const [error, setError] = useState("");
+  const [editing, setEditing] = useState(false);
   const inFlight = useRef(false);
+  const pearl = useRef<VitaPearlHandle>(null);
+  const expression = succeeded ? "delight" : submitting ? "thinking" : editing ? "listening" : error ? "caring" : "idle";
+
+  const reactToTyping = () => {
+    setEditing(true);
+    pearl.current?.nudge();
+  };
 
   useEffect(() => {
     if (!sessionLoading && user) router.replace("/dashboard");
@@ -64,6 +73,7 @@ export default function LoginPage() {
       setError(fallbackError);
     }
     inFlight.current = false;
+    setEditing(false);
     setSubmitting(false);
   };
 
@@ -75,7 +85,7 @@ export default function LoginPage() {
       </header>
 
       <main className="presence-layout">
-        <LoginBrandPanel />
+        <LoginBrandPanel expression={expression} pearlRef={pearl} />
 
         <section className="presence-card-shell" aria-labelledby="login-heading">
           <div className="presence-card">
@@ -92,7 +102,8 @@ export default function LoginPage() {
                   <Mail className="presence-field-icon" aria-hidden="true" />
                   <Input id="email" name="email" type="email" autoComplete="username"
                     placeholder={t("nombre@clinica.com")} value={email}
-                    onChange={(event) => setEmail(event.target.value)} readOnly={submitting} />
+                    onFocus={() => setEditing(true)} onBlur={() => setEditing(false)}
+                    onChange={(event) => { setEmail(event.target.value); reactToTyping(); }} readOnly={submitting} />
                 </div>
               </div>
 
@@ -102,7 +113,8 @@ export default function LoginPage() {
                   <Lock className="presence-field-icon" aria-hidden="true" />
                   <Input id="password" name="password" type={showPassword ? "text" : "password"}
                     autoComplete="current-password" placeholder="••••••••" value={password}
-                    onChange={(event) => setPassword(event.target.value)} readOnly={submitting} />
+                    onFocus={() => setEditing(true)} onBlur={() => setEditing(false)}
+                    onChange={(event) => { setPassword(event.target.value); reactToTyping(); }} readOnly={submitting} />
                   <button type="button" className="presence-password-toggle" onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? t("Ocultar contraseña") : t("Mostrar contraseña")}>
                     {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}

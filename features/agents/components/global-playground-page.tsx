@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Bot, Play, ChevronDown, Check } from "lucide-react";
+import { VitaPearl } from "@/components/brand/vita-pearl/vita-pearl";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -107,9 +108,7 @@ export function GlobalPlaygroundPage() {
         <Playground key={`${selected.id}:${selected.activeVersionNumber}`} agent={selected} demoUserId="demo-admin-user" />
       ) : (
         <div className="flex min-h-[380px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border text-center">
-          <span className="flex size-14 items-center justify-center rounded-2xl bg-primary-soft text-primary-soft-foreground">
-            <Bot className="size-7" />
-          </span>
+          <VitaPearl className="[--burbuja-size:4rem]" compact />
           <div className="flex flex-col gap-1">
             <p className="text-sm font-semibold">{t('Elegí un agente para probar')}</p>
             <p className="max-w-sm text-[12.5px] text-muted-foreground">

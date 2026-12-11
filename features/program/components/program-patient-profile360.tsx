@@ -435,7 +435,7 @@ function EnrollmentDetailTabWrapper({
 function ResumenSkeleton() {
   return (
     <div className="flex flex-col gap-6">
-      <div className="relative overflow-hidden rounded-2xl bg-[#0B2B4A] p-6">
+      <div className="relative overflow-hidden rounded-2xl bg-brand-iris-inverse p-6">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0"

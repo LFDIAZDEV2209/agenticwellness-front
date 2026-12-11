@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * CTA de la línea visual COPP-ADRESD (firma de la app Antares):
- * pill navy, círculo teal con icono, etiqueta y chevrones triples.
+ * pill iris, círculo con icono, etiqueta y chevrones triples.
  *
  * Interacción "deslizar con el mouse": brillo radial que sigue el cursor
  * (vars CSS --mx/--my, sin re-renders) + atracción magnética sutil del
@@ -74,15 +74,15 @@ export function CtaPill({
       disabled={disabled || busy}
       aria-busy={busy || undefined}
       className={cn(
-        "cta-shine group/cta inline-flex h-[52px] w-full items-center gap-3 rounded-full bg-brand-navy py-2 pr-7 pl-2 text-white",
-        "shadow-[0_14px_30px_-14px_rgba(20,40,85,0.6)] transition-[background-color,box-shadow,transform] duration-200 ease-out",
-        "hover:bg-[#1d3a72] hover:shadow-[0_18px_36px_-14px_rgba(20,40,85,0.7)]",
+        "cta-shine group/cta inline-flex h-[52px] w-full items-center gap-3 rounded-full bg-brand-iris-inverse py-2 pr-7 pl-2 text-white",
+        "shadow-[0_14px_30px_-14px_var(--brand-iris-inverse)] transition-[background-color,box-shadow,transform] duration-200 ease-out",
+        "hover:bg-brand-iris-inverse-soft hover:shadow-[0_18px_36px_-14px_var(--brand-iris-inverse)]",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         "active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70 disabled:active:scale-100",
         className,
       )}
     >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-teal">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/14">
         {busy ? (
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
         ) : (

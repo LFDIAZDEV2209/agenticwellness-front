@@ -1,7 +1,5 @@
 "use client";
 
-import { RAINBOW_GRADIENTS } from "@/lib/ui/rainbow";
-
 import { useState } from "react";
 import { useI18n } from "@/providers/i18n-provider";
 import { ChartTooltip } from "@/components/brand/chart-tooltip";
@@ -12,7 +10,7 @@ interface ActivityChartProps {
   data: ActivityDataPoint[];
 }
 
-const BAR_COLORS = RAINBOW_GRADIENTS;
+const BAR_COLORS = ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5"];
 
 const MONTHS = [
   "Jan",
@@ -88,7 +86,7 @@ export function ActivityChart({ data }: ActivityChartProps) {
 
   return (
     <figure
-      className="@container/activity flex min-w-0 flex-1 flex-col gap-4 [--activity-peak-gradient:var(--brand-gradient)] dark:[--activity-peak-gradient:linear-gradient(180deg,var(--spectrum-sky-bright),var(--spectrum-teal-deep))]"
+      className="@container/activity flex min-w-0 flex-1 flex-col gap-4"
       aria-label={t("Actividad (30 días)")}
     >
       <figcaption className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 text-xs text-muted-foreground">
@@ -98,7 +96,7 @@ export function ActivityChart({ data }: ActivityChartProps) {
             className="h-2.5 w-5 rounded-sm"
             style={{
               backgroundImage:
-                "linear-gradient(90deg, var(--spectrum-sky-chart), var(--spectrum-teal-chart), var(--spectrum-violet-chart), var(--spectrum-amber-chart), var(--spectrum-pink-chart))",
+                "linear-gradient(90deg, var(--chart-1), var(--chart-2), var(--chart-3), var(--chart-4), var(--chart-5))",
             }}
           />
           {t("Registros del día")}
@@ -106,7 +104,7 @@ export function ActivityChart({ data }: ActivityChartProps) {
         <span className="flex items-center gap-2">
           <span
             aria-hidden="true"
-            className="w-4 border-t border-dashed border-brand-teal dark:border-[#87aeca]"
+            className="w-4 border-t border-dashed border-chart-2"
           />
           {t("Promedio del período")}
           <span className="font-semibold tabular-nums text-foreground">
@@ -148,7 +146,7 @@ export function ActivityChart({ data }: ActivityChartProps) {
           <div
             data-slot="activity-average"
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-brand-teal dark:border-[#87aeca]"
+            className="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-chart-2"
             style={{ top: `${100 - (average / maxScale) * 100}%` }}
           />
           <div
@@ -190,8 +188,8 @@ export function ActivityChart({ data }: ActivityChartProps) {
                       height: `${(point.value / maxScale) * 100}%`,
                       backgroundImage:
                         index === peakIndex
-                          ? "var(--activity-peak-gradient)"
-                          : `linear-gradient(180deg, ${BAR_COLORS[index % BAR_COLORS.length][0]}, ${BAR_COLORS[index % BAR_COLORS.length][1]})`,
+                          ? "linear-gradient(180deg, var(--chart-1), var(--primary-strong))"
+                          : `linear-gradient(180deg, var(${BAR_COLORS[index % BAR_COLORS.length]}), color-mix(in srgb, var(${BAR_COLORS[index % BAR_COLORS.length]}) 90%, var(--foreground)))`,
                     }}
                   />
                 </button>
