@@ -92,7 +92,7 @@ export function EnrollmentBaselineTab({ enrollment }: Props) {
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow className="bg-[#0B2B4A] hover:bg-[#0B2B4A]">
+                <TableRow className="bg-brand-iris-inverse hover:bg-brand-iris-inverse">
                   <TableHead className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-white">Métrica</TableHead>
                   <TableHead className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-white">Valor base</TableHead>
                   <TableHead className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-white">Objetivo</TableHead>

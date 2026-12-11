@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/auth/refresh", (route) => route.fulfill({ status: 401, json: {} }));
 });
 
-test("publica el héroe canónico, favicon, apple icon, manifest y noindex", async ({ page, request }) => {
+test("publica la Burbuja decorativa, favicon, apple icon, manifest y noindex", async ({ page, request }) => {
   const problems: string[] = [];
   const images: string[] = [];
   page.on("pageerror", (error) => problems.push(error.message));
@@ -31,11 +31,9 @@ test("publica el héroe canónico, favicon, apple icon, manifest y noindex", asy
   });
   await page.goto("/login");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Inicia sesión");
-  await expect(page.locator(".presence-layers")).toHaveAttribute("data-ready", "true");
-  await expect(page.locator(".presence-orb-base img")).toHaveAttribute("fetchpriority", "high");
-  expect(await page.locator(".presence-orb-base img").evaluate((image: HTMLImageElement) => image.currentSrc))
-    .toMatch(/\/brand\/perla-iris\/hero-(800|1400)\.webp$/);
-  await expect(page.locator(".presence-layers img[loading=lazy]")).toHaveCount(7);
+  await expect(page.locator(".presence-burbuja")).toHaveAttribute("aria-hidden", "true");
+  await expect(page.locator('.presence-burbuja [data-slot="burbuja-body"]')).toBeVisible();
+  expect(images.filter((url) => /perla-iris\/(hero-|expressions\/)/.test(url))).toEqual([]);
   await expect(page.locator("canvas, animate, [role=slider]")).toHaveCount(0);
   expect(images.filter((url) => !url.startsWith(new URL(page.url()).origin) || /LogoIndividual|LogoConLetras|unsplash/i.test(url))).toEqual([]);
   expect(problems).toEqual([]);
@@ -83,7 +81,6 @@ for (const trigger of ["click", "Enter"] as const) {
       await expect(page.getByRole("button", { name: "Verificando credenciales..." })).toBeDisabled();
       await expect(page.locator("form")).toHaveAttribute("aria-busy", "true");
       await expect(page.locator(".presence-login")).toHaveAttribute("data-state", "busy");
-      await expect(page.locator('[data-layer="eyes-half"]')).toHaveCSS("opacity", "1");
       await page.locator("form").evaluate((form: HTMLFormElement) => form.requestSubmit());
       await page.keyboard.press("Enter");
       await expect.poll(() => requests).toBe(1);
@@ -147,46 +144,32 @@ test("demo rellena los campos solo en desarrollo", async ({ page }) => {
   await expect(page.locator("#password")).not.toHaveValue("");
 });
 
-test("cambios en reduced motion retiran y restauran las capas", async ({ page }) => {
+test("la Burbuja queda visible y estática con movimiento reducido", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const requested: string[] = [];
-  page.on("request", (request) => {
-    if (request.url().includes("/expressions/")) requested.push(request.url());
-  });
   await page.goto("/login");
-  await expect(page.locator(".presence-orb-base")).toHaveCSS("opacity", "1");
-  await expect(page.locator(".presence-layers")).toHaveCount(0);
-  expect(requested).toEqual([]);
-  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  const body = page.locator('.presence-burbuja [data-slot="burbuja-body"]');
+  await expect(body).toBeVisible();
+  await expect(body).toHaveCSS("animation-name", "none");
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(page.locator(".presence-layers")).toHaveAttribute("data-ready", "true");
-  await page.locator("#email").focus();
-  await expect(page.locator('[data-layer="eyes-gaze"]')).toHaveCSS("opacity", "1");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.locator(".presence-layers")).toHaveCount(0);
-  await expect(page.locator(".presence-orb-base")).toHaveCSS("opacity", "1");
-  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
-});
+  await expect(body).toHaveCSS("animation-duration", "4.8s");
+  await expect(body).toHaveCSS("animation-iteration-count", "1");
+  expect(await body.evaluate((element) => getComputedStyle(element, "::after").animationName)).not.toBe("none");
 
-test("si falta una expresión, el héroe completo sigue visible y estático", async ({ page }) => {
-  await page.route("**/expressions/eyes-gaze.webp", (route) => route.abort());
-  await page.goto("/login");
-  await expect(page.locator("[data-expression-fallback]")).toBeAttached();
-  await expect(page.locator(".presence-orb-base")).toHaveCSS("opacity", "1");
-  await expect(page.locator(".presence-orb-frame")).toHaveCSS("animation-name", "none");
-  await expect(page.locator(".presence-orb-base img")).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(body).toHaveCSS("animation-name", "none");
+  expect(await body.evaluate((element) => getComputedStyle(element, "::after").animationName)).toBe("none");
   await expect(submit(page)).toBeEnabled();
 });
 
-for (const width of [320, 390, 768, 1440, 1920]) {
+for (const width of [320, 390, 768, 1280, 1440, 1920]) {
   test(`composición y campos de 48 px a ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/login");
     const measured = await page.evaluate(() => {
       const bounds = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().toJSON();
       return {
-        orb: bounds(".presence-orb"), card: bounds(".presence-card-shell"),
+        orb: bounds(".presence-burbuja"), card: bounds(".presence-card-shell"),
         email: bounds("#email"), password: bounds("#password"), button: bounds("button[type=submit]"),
         overflow: document.documentElement.scrollWidth - innerWidth,
       };

@@ -8,7 +8,6 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, LogOut, Settings, X } from "lucide-react";
@@ -22,6 +21,7 @@ import {
 import { useAuth } from "@/providers/auth-provider";
 import { useAppContext } from "@/providers/context-provider";
 import { useT } from "@/providers/i18n-provider";
+import { Burbuja } from "@/components/brand/burbuja";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   DropdownMenu,
@@ -130,15 +130,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
             aria-label={t("Agentic Wellness IA")}
           >
             <span className="flex size-12 shrink-0 items-center justify-center">
-              <Image
-                src="/brand/agentic-wellness-symbol.svg"
-                alt=""
-                loading="eager"
-                unoptimized
-                width={40}
-                height={40}
-                className="size-10 shrink-0"
-              />
+              <Burbuja />
             </span>
             <span
               className={cn(
@@ -365,7 +357,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           }
         }}
         className={cn(
-          "hidden h-dvh shrink-0 flex-col overflow-hidden border-r border-border bg-card text-foreground transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex",
+          "hidden h-dvh shrink-0 flex-col overflow-hidden border-r border-border bg-surface text-foreground transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex",
           expanded ? "w-64" : "w-20",
         )}
       >
@@ -383,7 +375,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           showCloseButton={false}
           aria-describedby={undefined}
           finalFocus={() => document.getElementById("navigation-menu-trigger")}
-          className="w-72 max-w-[calc(100vw-32px)] gap-0 border-border bg-card text-foreground"
+          className="w-72 max-w-[calc(100vw-32px)] gap-0 border-border bg-surface text-foreground"
         >
           <SheetTitle className="sr-only">
             {t("Navegación principal")}

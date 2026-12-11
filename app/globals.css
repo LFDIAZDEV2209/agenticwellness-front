@@ -14,6 +14,8 @@
   --font-heading: var(--font-plus-jakarta);
   --color-brand-navy: var(--brand-navy);
   --color-brand-navy-deep: var(--brand-navy-deep);
+  --color-brand-iris-inverse: var(--brand-iris-inverse);
+  --color-brand-iris-inverse-soft: var(--brand-iris-inverse-soft);
   --color-brand-teal: var(--brand-teal);
   --color-brand-teal-mid: var(--brand-teal-mid);
   --color-brand-green-mid: var(--brand-green-mid);
@@ -94,19 +96,19 @@
   --radius: 0.75rem;
 
   /* Iris operativo. Los aliases mantienen el contrato de la UI. */
-  --aw-canvas: #f5f4fa;
+  --aw-canvas: #f7f5fc;
   --aw-surface: #ffffff;
-  --aw-surface-2: #faf9fd;
-  --aw-line: #e6e4f1;
+  --aw-surface-2: #f9f6fd;
+  --aw-line: #e7e0f2;
   --aw-line-strong: #837da6;
   --aw-ink: #1c1a3a;
   --aw-muted: #5d5a7a;
-  --aw-iris-base: #5052d4;
+  --aw-iris-base: #5845c2;
   --aw-iris-violet: #6650d8;
   --aw-iris: var(--aw-iris-base);
-  --aw-iris-ink: #4632a8;
-  --aw-iris-soft: #ebe5ff;
-  --aw-iris-chart: #6a5ff0;
+  --aw-iris-ink: #43319a;
+  --aw-iris-soft: #eee8fc;
+  --aw-iris-chart: #6850cd;
   --aw-vital: #0b7f86;
   --aw-primary: var(--aw-iris-base);
   --aw-focus: var(--aw-iris);
@@ -119,9 +121,25 @@
   --aw-button-fill-hover: linear-gradient(135deg,
     color-mix(in srgb, var(--aw-iris-violet) 92%, black), var(--aw-action-hover));
 
-  /* Colores históricos usados por gráficos y superficies especializadas. */
-  --brand-navy: #142855;
-  --brand-navy-deep: #023467;
+  /* La perla conserva esta iluminación incluso sobre superficies oscuras. */
+  --pearl-highlight: #fdfcff;
+  --pearl-core: #efeafc;
+  --pearl-edge: #bba8eb;
+  --pearl-iris: #a58ce8;
+  --pearl-cyan: #b7edf6;
+  --pearl-pink: #f5c9ed;
+  --pearl-shade: #594394;
+  --pearl-glow: color-mix(in srgb, var(--pearl-iris) 32%, transparent);
+  --pearl-contact: color-mix(in srgb, var(--pearl-shade) 32%, transparent);
+  --pearl-canvas-glow: color-mix(in srgb, var(--pearl-iris) 32%, transparent);
+  --pearl-canvas-cyan: color-mix(in srgb, var(--pearl-cyan) 46%, transparent);
+  --pearl-canvas-pink: color-mix(in srgb, var(--pearl-pink) 34%, transparent);
+
+  /* Superficies de marca con texto claro y aliases para módulos existentes. */
+  --brand-iris-inverse: #30245e;
+  --brand-iris-inverse-soft: #443584;
+  --brand-navy: var(--brand-iris-inverse);
+  --brand-navy-deep: var(--brand-iris-inverse-soft);
   --brand-teal: #035d4d;
   --brand-teal-mid: #0c4c6b;
   --brand-green-mid: #3d7b72;
@@ -155,7 +173,7 @@
   --accent: var(--primary-soft);
   --accent-foreground: var(--primary-soft-foreground);
 
-  --destructive: #dc2626;
+  --destructive: #b42332;
   --destructive-foreground: #ffffff;
   --destructive-soft: #fee2e2;
   --destructive-soft-foreground: #991b1b;
@@ -175,54 +193,55 @@
   --info-soft: #e0f2fe;
   --info-soft-foreground: #075985;
 
-  --chart-1: var(--spectrum-sky-chart);
-  --chart-2: var(--spectrum-teal-chart);
-  --chart-3: var(--spectrum-violet-chart);
-  --chart-4: var(--spectrum-amber-chart);
-  --chart-5: var(--spectrum-pink-chart);
+  --chart-1: var(--aw-iris-chart);
+  --chart-2: #16808a;
+  --chart-3: #a44293;
+  --chart-4: #9e5d16;
+  --chart-5: #3071ad;
 
-  /* Aliases del rail de Comunidad. El shell ERP usa superficies neutras. */
-  --sidebar: color-mix(in srgb, var(--accent-color) 62%, black);
-  --sidebar-foreground: color-mix(in srgb, var(--accent-color) 16%, white);
-  --sidebar-primary: color-mix(in srgb, var(--accent-color) 32%, black);
+  /* Rail inverso de Comunidad. El rail principal usa las superficies ERP. */
+  --sidebar: color-mix(in srgb, var(--accent-color) 18%, var(--brand-iris-inverse));
+  --sidebar-foreground: #f0eafa;
+  --sidebar-primary: var(--brand-iris-inverse-soft);
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: color-mix(in srgb, var(--accent-color) 32%, black);
+  --sidebar-accent: color-mix(in srgb, var(--accent-color) 32%, var(--sidebar));
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: color-mix(in srgb, var(--accent-color) 32%, black);
-  --sidebar-ring: var(--accent-color);
-  --sidebar-muted-foreground: color-mix(
-    in srgb,
-    var(--accent-color) 28%,
-    #94a3b8
-  );
+  --sidebar-border: #73659b;
+  --sidebar-ring: #cabbfa;
+  --sidebar-muted-foreground: #d3c7ed;
 
   --sidebar-hover: rgba(255, 255, 255, 0.08);
-  --sidebar-active-bg: color-mix(in srgb, var(--accent-color) 26%, transparent);
-  --sidebar-active-border: var(--accent-color);
-  --sidebar-active-text: #ffffff;
+  --sidebar-active-bg: var(--sidebar-accent);
+  --sidebar-active-border: var(--sidebar-ring);
+  --sidebar-active-text: var(--sidebar-accent-foreground);
 }
 
 .dark {
   color-scheme: dark;
-  --aw-canvas: #0e0d1f;
-  --aw-surface: #17162d;
-  --aw-surface-2: #1c1b36;
-  --aw-line: #2a2848;
-  --aw-line-strong: #837fb2;
+  --aw-canvas: #141021;
+  --aw-surface: #1c172e;
+  --aw-surface-2: #231c38;
+  --aw-line: #342b4d;
+  --aw-line-strong: #9586b7;
   --aw-ink: #ecebf8;
   --aw-muted: #a7a4c6;
-  --aw-iris: #b9aafa;
-  --aw-iris-ink: #e8dfff;
-  --aw-iris-soft: #342859;
-  --aw-iris-chart: #8c82f6;
+  --aw-iris: #c7b7ff;
+  --aw-iris-ink: #e1d7ff;
+  --aw-iris-soft: #392d59;
+  --aw-iris-chart: #b7a2fa;
   --aw-vital: #5ad8d0;
-  --aw-primary: #5355d6;
-  --aw-action-outline: #8c82f6;
-  --aw-action-hover: color-mix(in srgb, var(--aw-action) 94%, white);
-  --aw-button-fill-hover: linear-gradient(135deg, #6c55dc, var(--aw-action-hover));
+  --aw-primary: #5943c4;
+  --aw-action-outline: var(--aw-iris);
+  --aw-action-hover: color-mix(in srgb, var(--aw-action) 94%, black);
 
-  --primary-foreground: #0e0d1f;
-  --primary-strong: var(--aw-iris);
+  --pearl-edge: #c6b8f0;
+  --pearl-glow: color-mix(in srgb, var(--pearl-iris) 46%, transparent);
+  --pearl-contact: #07041199;
+  --pearl-canvas-glow: #5c43a967;
+  --pearl-canvas-cyan: #18677945;
+  --pearl-canvas-pink: #692f6740;
+
+  --primary-foreground: var(--aw-canvas);
 
   --destructive: #f87171;
   --destructive-foreground: #0b1420;
@@ -244,30 +263,13 @@
   --info-soft: #142e40;
   --info-soft-foreground: #bae6fd;
 
-  --chart-1: var(--spectrum-sky-chart);
-  --chart-2: var(--spectrum-teal-chart);
-  --chart-3: var(--spectrum-violet-chart);
-  --chart-4: var(--spectrum-amber-chart);
-  --chart-5: var(--spectrum-pink-chart);
+  --chart-2: #62d1ce;
+  --chart-3: #efa3dd;
+  --chart-4: #efbd75;
+  --chart-5: #95c2fd;
 
-  --sidebar: color-mix(in srgb, var(--accent-color) 62%, black);
-  --sidebar-foreground: color-mix(in srgb, var(--accent-color) 20%, #e2e8f0);
-  --sidebar-primary: color-mix(in srgb, var(--accent-color) 34%, black);
-  --sidebar-primary-foreground: #e2e8f0;
-  --sidebar-accent: color-mix(in srgb, var(--accent-color) 34%, black);
-  --sidebar-accent-foreground: #e2e8f0;
-  --sidebar-border: color-mix(in srgb, var(--accent-color) 34%, black);
-  --sidebar-ring: color-mix(in srgb, var(--accent-color) 78%, white);
-  --sidebar-muted-foreground: color-mix(
-    in srgb,
-    var(--accent-color) 30%,
-    #94a3b8
-  );
-
+  --sidebar: color-mix(in srgb, var(--accent-color) 14%, var(--aw-canvas));
   --sidebar-hover: rgba(255, 255, 255, 0.06);
-  --sidebar-active-bg: color-mix(in srgb, var(--accent-color) 28%, transparent);
-  --sidebar-active-border: color-mix(in srgb, var(--accent-color) 78%, white);
-  --sidebar-active-text: #ffffff;
 }
 
 /* Los acentos personalizados conservan su valor y su par de acción. */
@@ -280,9 +282,15 @@
   --aw-button-fill-hover: none;
   --aw-focus: color-mix(in srgb, var(--accent-color) 72%, black);
   --primary: var(--accent-color);
+  --primary-foreground: var(--aw-on-action);
   --primary-soft: color-mix(in srgb, var(--accent-color) 12%, var(--aw-surface));
   --primary-soft-foreground: color-mix(in srgb, var(--accent-color) 50%, black);
   --primary-strong: var(--primary-soft-foreground);
+}
+
+:root.dark[data-custom-accent] {
+  --aw-focus: color-mix(in srgb, var(--accent-color) 55%, white);
+  --primary-soft-foreground: color-mix(in srgb, var(--accent-color) 28%, white);
 }
 
 @layer utilities {
@@ -722,7 +730,7 @@
     box-shadow 180ms;
 }
 .directory-stat:hover {
-  box-shadow: 0 8px 20px -12px #163a59;
+  box-shadow: 0 8px 20px -12px var(--primary);
 }
 .directory-stat:focus-visible {
   outline: 3px solid var(--primary);

@@ -12,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Agentic Wellness AI clinical administration panel",
     start_url: "/",
     display: "browser",
-    background_color: "#eff0f5",
-    theme_color: "#1e1b4b",
+    background_color: "#f7f5fc",
+    theme_color: "#30245e",
     icons: [
       {
         src: "/brand/perla-iris/icon-192.png",

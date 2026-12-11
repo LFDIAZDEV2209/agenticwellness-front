@@ -275,7 +275,7 @@ export function ContentTable({
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow className="bg-[#0B2B4A] hover:bg-[#0B2B4A]">
+            <TableRow className="bg-brand-iris-inverse hover:bg-brand-iris-inverse">
               <TableHead className="w-16 text-white">{t("Semana")}</TableHead>
               <TableHead className="text-white">{t("Fecha")}</TableHead>
               <TableHead className="min-w-[260px] text-white">
