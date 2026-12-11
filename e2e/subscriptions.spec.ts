@@ -11,6 +11,9 @@ import { mkdir } from "node:fs/promises";
  * El detalle muestra `supportReference` (`AW-…`) y nunca el GUID, que solo enruta.
  * El reenvío sigue el borrador `POST …/{paymentId}/resend-email` de Auth:
  * 202 `{status:"queued"}`, 409 no elegible, 503 correo no disponible, 404 inexistente.
+ * La eliminación de simuladas sigue `DELETE …/{paymentId}`: 204 eliminada (borrado lógico),
+ * 404 inexistente o ya eliminada, 409 `subscription_delete_not_eligible` (vinculada o canjeada).
+ * El detalle expone `canDelete`; sin el campo (Auth anterior) la acción nunca aparece.
  */
 type Sub = {
   paymentId: string;
@@ -83,6 +86,34 @@ const expiredLinkEvents = [
   { kind: "email_requested", occurredAt: "2026-11-20T17:02:00Z", amountCents: null },
   { kind: "smtp_accepted", occurredAt: "2026-11-20T17:02:04Z", amountCents: null },
 ];
+// Checkout de prueba sin cuenta ni enlace canjeado: único caso que Auth marca `canDelete`.
+const deletable: Sub = {
+  ...simulated,
+  paymentId: "d7e1c2b3-4a5f-4e6d-8c7b-9a0f1e2d3c47",
+  email: "bloqueado.checkout@example.invalid",
+  confirmedAt: "2026-12-01T15:00:00Z",
+  expiresAt: "2027-01-01T15:00:00Z",
+  supportReference: "AW-D3L7-5IMU",
+  memberName: null,
+};
+const deletableDetail = {
+  subscription: deletable,
+  accountLinked: false,
+  redeemedAt: null,
+  canDelete: true,
+  email: { status: "accepted", lastRequestedAt: "2026-12-01T15:00:00Z", lastAttemptAt: "2026-12-01T15:00:03Z", attemptCount: 1, nextAttemptAt: null },
+  events: [
+    { kind: "payment_confirmed", occurredAt: "2026-12-01T15:00:00Z", amountCents: 1996 },
+    { kind: "email_requested", occurredAt: "2026-12-01T15:00:00Z", amountCents: null },
+    { kind: "smtp_accepted", occurredAt: "2026-12-01T15:00:03Z", amountCents: null },
+  ],
+};
+// Respuesta incoherente (canDelete con enlace canjeado): la UI se cierra por defecto.
+const redeemedButFlagged: Sub = {
+  ...deletable,
+  paymentId: "e8f2d3c4-5b6a-4f7e-9d8c-0b1a2f3e4d58",
+  supportReference: "AW-R3DM-FLAG",
+};
 const missingId = "00000000-0000-4000-8000-000000000404";
 
 const detail = {
@@ -119,13 +150,21 @@ async function mockSubscriptions(
     /** Respuesta sintética del reenvío; por defecto 202 en cola. */
     resendStatus?: 202 | 404 | 409 | 429 | 503;
     resendDelay?: number;
+    /** Respuesta sintética de la eliminación; por defecto 204. `abort` simula un fallo de red. */
+    deleteStatus?: 204 | 403 | 404 | 409 | 500 | "abort";
+    deleteDelay?: number;
   } = {},
 ) {
   const listRequests: URL[] = [];
   const detailRequests: URL[] = [];
   const resendRequests: { url: URL; body: string | null; authorization: string | undefined }[] = [];
+  const deleteRequests: { url: URL; authorization: string | undefined }[] = [];
   // Tras un 202 Auth deja el correo pendiente con un intento inmediato.
   let resendQueued = false;
+  // Tras un 204 la suscripción desaparece de la lista y su detalle responde 404.
+  let deleted = false;
+  // Tras un 409 Auth informa que otra pestaña vinculó la cuenta.
+  let linkedMeanwhile = false;
   let unavailable = options.unavailable ?? false;
   const baseUrl = process.env.E2E_BASE_URL ?? "http://localhost:3062";
   if (options.english) await page.context().addCookies([{ name: "copp_lang", value: "en", url: baseUrl }]);
@@ -154,7 +193,8 @@ async function mockSubscriptions(
       const pageNumber = Number(url.searchParams.get("page") ?? 1);
       const pageSize = Number(url.searchParams.get("pageSize") ?? 25);
       if (url.searchParams.get("q") === "nadie") return reply({ items: [], total: 0, page: 1, pageSize });
-      return reply({ items: pageNumber === 1 ? [simulated, live] : [canceled], total: 26, page: pageNumber, pageSize });
+      const firstPage = deleted ? [simulated, live] : [simulated, live, deletable];
+      return reply({ items: pageNumber === 1 ? firstPage : [canceled], total: deleted ? 25 : 26, page: pageNumber, pageSize });
     }
     if (url.pathname.startsWith("/api/auth/erp/subscriptions/") && url.pathname.endsWith("/resend-email")) {
       const request = route.request();
@@ -171,17 +211,53 @@ async function mockSubscriptions(
       if (status === 429) return reply({ detail: "Too many requests" }, 429);
       return route.fulfill({ status: 404, body: "" });
     }
+    if (url.pathname.startsWith("/api/auth/erp/subscriptions/") && route.request().method() === "DELETE") {
+      deleteRequests.push({ url, authorization: await route.request().headerValue("authorization") ?? undefined });
+      if (options.deleteDelay) await new Promise((resolve) => setTimeout(resolve, options.deleteDelay));
+      const status = options.deleteStatus ?? 204;
+      if (status === "abort") return route.abort("failed");
+      if (status === 204) {
+        deleted = true;
+        return route.fulfill({ status: 204, body: "" });
+      }
+      if (status === 409) {
+        linkedMeanwhile = true;
+        return reply({ code: "subscription_delete_not_eligible" }, 409);
+      }
+      if (status === 404) {
+        deleted = true;
+        return reply({ detail: "not found" }, 404);
+      }
+      return reply({ detail: status === 403 ? "forbidden" : "Fallo sintético" }, status);
+    }
     if (url.pathname.startsWith("/api/auth/erp/subscriptions/")) {
       detailRequests.push(url);
       if (options.delay) await new Promise((resolve) => setTimeout(resolve, options.delay));
       if (unavailable) return reply({ detail: "Indisponibilidad sintética" }, 503);
       const id = decodeURIComponent(url.pathname.split("/").pop() ?? "");
       if (id === simulated.paymentId) return reply(detail);
+      if (id === deletable.paymentId) {
+        if (deleted) return reply({ detail: "not found" }, 404);
+        return reply(
+          linkedMeanwhile
+            ? { ...deletableDetail, accountLinked: true, canDelete: false }
+            : deletableDetail,
+        );
+      }
+      if (id === redeemedButFlagged.paymentId)
+        return reply({
+          ...deletableDetail,
+          subscription: redeemedButFlagged,
+          redeemedAt: "2026-12-01T16:00:00Z",
+          canDelete: true,
+        });
       if (id === live.paymentId)
         return reply({
           subscription: live,
           accountLinked: false,
           redeemedAt: null,
+          // Aunque Auth lo marcara, un registro real nunca ofrece eliminar.
+          canDelete: true,
           email: { status: "unknown", lastRequestedAt: null, lastAttemptAt: null, attemptCount: 0, nextAttemptAt: null },
           events: [
             { kind: "trial_started", occurredAt: "2025-11-10T10:00:00Z", amountCents: null },
@@ -224,7 +300,7 @@ async function mockSubscriptions(
     }
     return reply([]);
   });
-  return { listRequests, detailRequests, resendRequests, recover: () => { unavailable = false; } };
+  return { listRequests, detailRequests, resendRequests, deleteRequests, recover: () => { unavailable = false; } };
 }
 
 async function capture(page: Page, name: string) {
@@ -575,5 +651,186 @@ test("suscripciones: móvil e inglés sin desbordamiento", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(expiredLink.supportReference!);
   await expect(page.getByRole("button", { name: "Resend welcome email", exact: true })).toBeEnabled();
   await capture(page, "detail-mobile-en");
+  expect(await noHorizontalOverflow(page)).toBe(true);
+});
+
+test("suscripciones: eliminar una simulada elegible confirma, bloquea durante el envío y vuelve a la lista actualizada", async ({ page }) => {
+  const api = await mockSubscriptions(page, { deleteDelay: 1500 });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/subscriptions");
+  const table = page.getByRole("table", { name: "Suscripciones registradas" });
+  await expect(table.getByRole("row").filter({ hasText: deletable.supportReference! })).toBeVisible();
+  await table.getByRole("link", { name: deletable.supportReference!, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(deletable.supportReference!);
+
+  const section = page.getByRole("region", { name: "Eliminar suscripción simulada" });
+  await expect(section).toContainText("No elimina ninguna cuenta de usuario.");
+  await expect(section).toContainText("Si otro registro usa el mismo correo, puede seguir sin estar disponible.");
+  const action = section.getByRole("button", { name: "Eliminar suscripción simulada", exact: true });
+  // El reenvío convive con la eliminación y sigue disponible.
+  await expect(page.getByRole("region", { name: "Correo de acceso" }).getByRole("button", { name: "Reenviar correo de bienvenida", exact: true })).toBeEnabled();
+
+  // Cancelar no elimina nada.
+  await action.click();
+  const dialog = page.getByRole("alertdialog", { name: `¿Eliminar la suscripción simulada ${deletable.supportReference}?` });
+  await expect(dialog).toContainText(deletable.email);
+  await expect(dialog).toContainText("es un pago simulado");
+  await expect(dialog).toContainText("Sus enlaces de acceso dejarán de funcionar.");
+  await expect(dialog).toContainText("No se elimina ninguna cuenta de usuario.");
+  await expect(dialog).toContainText(`No garantiza que ${deletable.email} quede disponible`);
+  await expect(dialog).toContainText("El registro se conserva internamente para trazabilidad.");
+  await expect(dialog).not.toContainText(deletable.paymentId);
+  await capture(page, "delete-confirm");
+  await dialog.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(api.deleteRequests).toHaveLength(0);
+
+  await action.click();
+  await dialog.getByRole("button", { name: "Eliminar suscripción", exact: true }).click();
+  // Mientras Auth responde: progreso visible, sin cierre ni segundo envío, y sin borrado optimista.
+  const busy = dialog.getByRole("button", { name: "Eliminando…", exact: true });
+  await expect(busy).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Cancelar", exact: true })).toBeDisabled();
+  await busy.dispatchEvent("click");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  // Sin borrado optimista: hasta la respuesta de Auth se sigue en el detalle (el modal oculta el fondo).
+  expect(new URL(page.url()).pathname).toBe(`/subscriptions/${deletable.paymentId}`);
+  await capture(page, "delete-pending");
+
+  const listBefore = api.listRequests.length;
+  await expect(page).toHaveURL(/\/subscriptions$/);
+  expect(api.deleteRequests).toHaveLength(1);
+  expect(api.deleteRequests[0].url.pathname).toBe(`/api/auth/erp/subscriptions/${deletable.paymentId}`);
+  expect(api.deleteRequests[0].authorization).toBe("Bearer synthetic-subscriptions-token");
+
+  // Aviso accesible con la referencia y foco en él; la lista se vuelve a consultar sin la fila.
+  const notice = page.getByRole("status").filter({ hasText: "Se eliminó la suscripción simulada" });
+  await expect(notice).toContainText(`Se eliminó la suscripción simulada ${deletable.supportReference}.`);
+  await expect(notice).toContainText("Ninguna cuenta de usuario se modificó.");
+  await expect(notice).toBeFocused();
+  await expect.poll(() => api.listRequests.length).toBeGreaterThan(listBefore);
+  await expect(table.getByRole("row").filter({ hasText: simulated.supportReference! })).toBeVisible();
+  await expect(table).not.toContainText(deletable.supportReference!);
+  await expect(table).not.toContainText(deletable.email);
+  await capture(page, "delete-success-list");
+
+  // El aviso se puede cerrar y es de un solo uso: no reaparece al recargar ni con un enlace fabricado.
+  await notice.getByRole("button", { name: "Cerrar aviso", exact: true }).click();
+  await expect(page.getByText("Se eliminó la suscripción simulada")).toHaveCount(0);
+  // Atrás no regresa al detalle eliminado: la navegación reemplazó esa entrada del historial.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/subscriptions$/);
+  await page.goto("/subscriptions?eliminada=1");
+  await expect(table.getByRole("row").filter({ hasText: simulated.supportReference! })).toBeVisible();
+  await expect(page.getByText("Se eliminó la suscripción simulada")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+for (const scenario of [
+  {
+    status: 409 as const,
+    message: "No se eliminó: la suscripción ya tiene una cuenta vinculada o su enlace se canjeó. El detalle se actualizó.",
+    refreshes: true,
+  },
+  { status: 403 as const, message: "No tienes permiso para eliminar suscripciones.", refreshes: false },
+  {
+    status: 500 as const,
+    message: "No se pudo confirmar la eliminación. Revisa el detalle actualizado e intenta de nuevo.",
+    refreshes: true,
+  },
+  {
+    status: "abort" as const,
+    message: "No se pudo confirmar la eliminación. Revisa el detalle actualizado e intenta de nuevo.",
+    refreshes: true,
+  },
+]) {
+  test(`suscripciones: eliminación rechazada (${scenario.status}) se explica y no navega`, async ({ page }) => {
+    const api = await mockSubscriptions(page, { deleteStatus: scenario.status });
+    await page.goto(`/subscriptions/${deletable.paymentId}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(deletable.supportReference!);
+    const section = page.getByRole("region", { name: "Eliminar suscripción simulada" });
+    const detailsBefore = api.detailRequests.length;
+    await section.getByRole("button", { name: "Eliminar suscripción simulada", exact: true }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Eliminar suscripción", exact: true }).click();
+    await expect(section.getByRole("alert")).toContainText(scenario.message);
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await expect(section.getByRole("alert")).toBeFocused();
+    expect(api.deleteRequests).toHaveLength(1);
+    await expect(page).toHaveURL(new RegExp(`/subscriptions/${deletable.paymentId}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(deletable.supportReference!);
+    if (scenario.refreshes) await expect.poll(() => api.detailRequests.length).toBeGreaterThan(detailsBefore);
+    else expect(api.detailRequests.length).toBe(detailsBefore);
+    if (scenario.status === 409) {
+      // Tras revalidar, Auth ya no la marca eliminable: la acción desaparece y se explica.
+      await expect(section.getByRole("button", { name: "Eliminar suscripción simulada" })).toHaveCount(0);
+      await expect(section).toContainText("No se puede eliminar: el pagador ya vinculó una cuenta con esta suscripción.");
+      await expect(page.getByRole("region", { name: "Resumen de la suscripción" })).toContainText("Cuenta vinculadaSí");
+    } else {
+      await expect(section.getByRole("button", { name: "Eliminar suscripción simulada", exact: true })).toBeEnabled();
+    }
+    await capture(page, `delete-${scenario.status}`);
+  });
+}
+
+test("suscripciones: eliminar una suscripción que ya no existe (404) muestra no encontrado", async ({ page }) => {
+  const api = await mockSubscriptions(page, { deleteStatus: 404 });
+  await page.goto(`/subscriptions/${deletable.paymentId}`);
+  await page.getByRole("region", { name: "Eliminar suscripción simulada" })
+    .getByRole("button", { name: "Eliminar suscripción simulada", exact: true })
+    .click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Eliminar suscripción", exact: true }).click();
+  await expect(page.getByRole("main").getByText("No encontramos esta suscripción.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Detalle de suscripción");
+  expect(api.deleteRequests).toHaveLength(1);
+});
+
+test("suscripciones: sin acción de eliminar para vinculadas, canjeadas, reales o Auth sin canDelete", async ({ page }) => {
+  const api = await mockSubscriptions(page);
+  const deleteButton = () => page.getByRole("button", { name: /eliminar/i });
+  // Vinculada y canjeada, sin `canDelete` (Auth anterior).
+  await page.goto(`/subscriptions/${simulated.paymentId}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(simulated.supportReference!);
+  await expect(deleteButton()).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Eliminar suscripción simulada" })).toHaveCount(0);
+  // Real, aunque Auth enviara `canDelete: true`.
+  await page.goto(`/subscriptions/${live.paymentId}`);
+  await expect(page.getByRole("region", { name: "Resumen de la suscripción" })).toBeVisible();
+  await expect(deleteButton()).toHaveCount(0);
+  // Simulada sin vínculo pero sin `canDelete`: cierre por defecto.
+  await page.goto(`/subscriptions/${expiredLink.paymentId}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(expiredLink.supportReference!);
+  await expect(deleteButton()).toHaveCount(0);
+  // `canDelete: true` incoherente con un enlace canjeado: se explica, no se ofrece.
+  await page.goto(`/subscriptions/${redeemedButFlagged.paymentId}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(redeemedButFlagged.supportReference!);
+  await expect(deleteButton()).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Eliminar suscripción simulada" })).toContainText(
+    "No se puede eliminar: el enlace de acceso ya se canjeó.",
+  );
+  expect(api.deleteRequests).toHaveLength(0);
+});
+
+test("suscripciones: eliminar en móvil e inglés sin desbordamiento", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const api = await mockSubscriptions(page, { english: true });
+  await page.goto(`/subscriptions/${deletable.paymentId}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(deletable.supportReference!);
+  const section = page.getByRole("region", { name: "Delete simulated subscription" });
+  await expect(section).toContainText("It doesn't delete any user account.");
+  await section.getByRole("button", { name: "Delete simulated subscription", exact: true }).click();
+  const dialog = page.getByRole("alertdialog", { name: `Delete simulated subscription ${deletable.supportReference}?` });
+  await expect(dialog).toContainText(`It doesn't guarantee ${deletable.email} becomes available`);
+  const box = await dialog.boundingBox();
+  expect(box && box.x >= 0 && box.x + box.width <= 390).toBe(true);
+  expect(await noHorizontalOverflow(page)).toBe(true);
+  await capture(page, "delete-confirm-mobile-en");
+  await dialog.getByRole("button", { name: "Delete subscription", exact: true }).click();
+  await expect(page).toHaveURL(/\/subscriptions$/);
+  await expect(page.getByRole("status").filter({ hasText: "was deleted" })).toContainText(
+    `Simulated subscription ${deletable.supportReference} was deleted.`,
+  );
+  expect(api.deleteRequests).toHaveLength(1);
   expect(await noHorizontalOverflow(page)).toBe(true);
 });

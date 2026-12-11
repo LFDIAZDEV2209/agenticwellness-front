@@ -35,6 +35,7 @@ import {
 } from "../lib/format";
 import type { SubscriptionDetail as Detail, SubscriptionEvent } from "../types";
 import { EmailStatusText, ModeBadge, StatusBadge } from "./subscription-badges";
+import { DeleteSimulatedSubscription } from "./delete-simulated-subscription";
 import { ResendWelcomeEmail } from "./resend-welcome-email";
 import { SubscriptionsSkeleton } from "./subscriptions-list";
 
@@ -179,7 +180,7 @@ function Timeline({ detail }: { detail: Detail }) {
   );
 }
 
-function DetailBody({ detail, onResent }: { detail: Detail; onResent: () => void }) {
+function DetailBody({ detail, onRefresh }: { detail: Detail; onRefresh: () => void }) {
   const t = useT();
   const { lang } = useI18n();
   const { subscription, email } = detail;
@@ -242,11 +243,12 @@ function DetailBody({ detail, onResent }: { detail: Detail; onResent: () => void
               <Field label={t("Intentos")}>{String(email.attemptCount)}</Field>
               <Field label={t("Próximo intento")}>{dateOrDash(email.nextAttemptAt)}</Field>
             </dl>
-            <ResendWelcomeEmail detail={detail} paymentId={subscription.paymentId} onSettled={onResent} />
+            <ResendWelcomeEmail detail={detail} paymentId={subscription.paymentId} onSettled={onRefresh} />
           </section>
         </div>
         <Timeline detail={detail} />
       </div>
+      <DeleteSimulatedSubscription detail={detail} onSettled={onRefresh} />
     </>
   );
 }
@@ -285,7 +287,7 @@ export function SubscriptionDetail({ paymentId }: { paymentId: string }) {
           )}
         </div>
       ) : (
-        result && <DetailBody detail={result} onResent={refresh} />
+        result && <DetailBody detail={result} onRefresh={refresh} />
       )}
     </>
   );

@@ -82,6 +82,11 @@ export interface SubscriptionDetail {
   redeemedAt: string | null;
   email: SubscriptionEmailTrace;
   events: SubscriptionEvent[];
+  /**
+   * Auth indica si el registro simulado se puede eliminar (sin cuenta vinculada ni enlace canjeado).
+   * Opcional: un Auth anterior no lo envía y la UI lo trata como `false`.
+   */
+  canDelete?: boolean;
 }
 
 /** `POST …/{paymentId}/resend-email`: 202 significa en cola, nunca entregado. */
