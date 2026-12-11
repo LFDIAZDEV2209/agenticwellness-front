@@ -18,7 +18,7 @@
   gap: 1rem;
   border-radius: 14px;
   padding: 1.5rem;
-  background: linear-gradient(110deg, #023467, #0e5f63);
+  background: linear-gradient(110deg, var(--brand-iris-inverse), var(--brand-iris-inverse-soft));
   color: #fff;
 }
 .nutrition-review-hero > div {

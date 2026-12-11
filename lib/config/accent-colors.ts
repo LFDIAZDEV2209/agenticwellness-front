@@ -17,8 +17,8 @@ export interface AccentColorOption {
   foreground: "light" | "dark";
 }
 
-export const DEFAULT_ACCENT = "#5052D4";
-export const LEGACY_DEFAULT_ACCENTS = ["#023467", "#4A3FD0"];
+export const DEFAULT_ACCENT = "#5845C2";
+export const LEGACY_DEFAULT_ACCENTS = ["#023467", "#4A3FD0", "#5052D4"];
 export const ACCENT_STORAGE_KEY = "copp-accent";
 
 export const ACCENT_COLORS: AccentColorOption[] = [

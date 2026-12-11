@@ -124,7 +124,7 @@ export function EnrollmentXpLedgerTab({ enrollment }: Props) {
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-[#0B2B4A] hover:bg-[#0B2B4A]">
+                  <TableRow className="bg-brand-iris-inverse hover:bg-brand-iris-inverse">
                     <TableHead className="text-white">Fecha</TableHead>
                     <TableHead className="text-white">Razón</TableHead>
                     <TableHead className="text-white">Regla</TableHead>

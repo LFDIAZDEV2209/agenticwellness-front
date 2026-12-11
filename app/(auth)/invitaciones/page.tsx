@@ -102,7 +102,7 @@ function InvitationPageContent() {
           <div className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-primary-soft text-primary-strong">
             <KeyRound className="size-7" />
           </div>
-          <h1 className="font-heading text-2xl font-bold text-brand-navy">
+          <h1 className="font-heading text-2xl font-bold text-primary-strong">
             {t("Completa tu acceso")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -167,7 +167,7 @@ function InvitationPageContent() {
                     <button
                       type="button"
                       onClick={() => setShow((v) => !v)}
-                      className="absolute top-1/2 right-3.5 -translate-y-1/2 cursor-pointer text-muted-foreground transition-colors hover:text-brand-navy"
+                      className="absolute top-1/2 right-3.5 -translate-y-1/2 cursor-pointer text-muted-foreground transition-colors hover:text-primary-strong"
                       aria-label={
                         show ? t("Ocultar contraseña") : t("Mostrar contraseña")
                       }

@@ -134,7 +134,7 @@ export function PatientResumenHero({
       : patientName.slice(0, 2).toUpperCase();
 
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-[#0B2B4A] p-6 text-white">
+    <div className="relative overflow-hidden rounded-2xl bg-brand-iris-inverse p-6 text-white">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"
@@ -144,7 +144,7 @@ export function PatientResumenHero({
         }}
       />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-[#123B63] text-xl font-bold">
+        <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-brand-iris-inverse-soft text-xl font-bold">
           {initialsStr}
         </span>
         <div className="flex-1">
@@ -1451,7 +1451,7 @@ function TrendBadge({ trend }: { trend: string }) {
 function PatientSkeleton() {
   return (
     <div className="flex flex-col gap-6">
-      <div className="relative overflow-hidden rounded-2xl bg-[#0B2B4A] p-6">
+      <div className="relative overflow-hidden rounded-2xl bg-brand-iris-inverse p-6">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0"
