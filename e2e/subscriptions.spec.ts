@@ -679,7 +679,7 @@ test("suscripciones: eliminar una simulada elegible confirma, bloquea durante el
   await expect(dialog).toContainText("Sus enlaces de acceso dejarán de funcionar.");
   await expect(dialog).toContainText("No se elimina ninguna cuenta de usuario.");
   await expect(dialog).toContainText(`No garantiza que ${deletable.email} quede disponible`);
-  await expect(dialog).toContainText("Auth conserva el registro internamente para trazabilidad.");
+  await expect(dialog).toContainText("El registro se conserva internamente para trazabilidad.");
   await expect(dialog).not.toContainText(deletable.paymentId);
   await capture(page, "delete-confirm");
   await dialog.getByRole("button", { name: "Cancelar", exact: true }).click();

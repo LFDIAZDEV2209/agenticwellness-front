@@ -36,7 +36,7 @@ function blockerText(blocker: DeleteBlocker, t: Translate) {
     case "link-redeemed":
       return t("No se puede eliminar: el enlace de acceso ya se canjeó.");
     case "not-eligible":
-      return t("Auth no permite eliminar esta suscripción simulada.");
+      return t("Esta suscripción simulada no se puede eliminar.");
   }
 }
 
@@ -215,7 +215,7 @@ export function DeleteSimulatedSubscription({
               })}
             </li>
             <li className="text-muted-foreground">
-              {t("Auth conserva el registro internamente para trazabilidad.")}
+              {t("El registro se conserva internamente para trazabilidad.")}
             </li>
           </ul>
           <AlertDialogFooter>
