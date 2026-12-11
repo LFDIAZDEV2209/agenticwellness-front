@@ -129,6 +129,10 @@
   --pearl-cyan: #b7edf6;
   --pearl-pink: #f5c9ed;
   --pearl-shade: #594394;
+  --pearl-ink: #2a1e4e;
+  --pearl-mint: #abe8d8;
+  --pearl-warm: #f8c7ad;
+  --pearl-shadow: #302455;
   --pearl-glow: color-mix(in srgb, var(--pearl-iris) 32%, transparent);
   --pearl-contact: color-mix(in srgb, var(--pearl-shade) 32%, transparent);
   --pearl-canvas-glow: color-mix(in srgb, var(--pearl-iris) 32%, transparent);
@@ -235,6 +239,7 @@
   --aw-action-hover: color-mix(in srgb, var(--aw-action) 94%, black);
 
   --pearl-edge: #c6b8f0;
+  --pearl-shadow: #070411;
   --pearl-glow: color-mix(in srgb, var(--pearl-iris) 46%, transparent);
   --pearl-contact: #07041199;
   --pearl-canvas-glow: #5c43a967;

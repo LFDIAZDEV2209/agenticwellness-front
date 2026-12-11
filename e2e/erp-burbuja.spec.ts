@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { join } from "node:path";
 import { mockPatientsHttp, patientWorkspacePermissions } from "./fixtures/patients-http";
+import { expectPaintedFace, heroCanvas, heroPearl, readFrame } from "./fixtures/vita-pearl";
 
 const screenshots = process.env.E2E_BURBUJA_SCREENSHOTS;
 const activity = [3, 5, 0, 7, 9, 4, 0, 12, 6, 3, 4, 1, 8, 7, 3];
@@ -81,7 +82,8 @@ for (const theme of ["light", "dark"] as const) {
       await page.goto("/login");
       await expect(page.getByRole("heading", { name: "Inicia sesión" })).toBeVisible();
       await expect(page.locator("html")).toHaveCSS("color-scheme", theme);
-      await expect(page.locator('.presence-burbuja [data-slot="burbuja-body"]')).toBeVisible();
+      await expect(heroPearl(page).locator('[data-slot="vita-pearl-face"]')).toBeVisible();
+      await expect(page.locator("canvas")).toHaveCount(0);
       await expectNoHorizontalOverflow(page);
       await expectTokenContrast(page);
       await capture(page, `login-${theme}-${width}.png`);
@@ -122,13 +124,80 @@ for (const theme of ["light", "dark"] as const) {
 
       await page.goto("/agents/playground");
       await expect(page.getByText("Elegí un agente para probar")).toBeVisible();
-      await expect(page.locator('main [data-slot="burbuja"]')).toBeVisible();
+      await expect(page.locator('main [data-slot="vita-pearl-face"]')).toBeVisible();
       await expectNoHorizontalOverflow(page);
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await expect(page.locator('main [data-slot="vita-pearl"] canvas[data-live]')).toBeVisible();
+      await expect(page.locator("canvas")).toHaveCount(1);
 
       await page.goto("/agents");
       await expect(page.getByText("No hay agentes", { exact: true })).toBeVisible();
-      await expect(page.locator('main [data-slot="burbuja"]')).toBeVisible();
+      await expect(page.locator('main [data-slot="vita-pearl"] canvas[data-live]')).toBeVisible();
+      await expect(page.locator("canvas")).toHaveCount(1);
       await expectNoHorizontalOverflow(page);
     });
   }
 }
+
+test("la Perla anima su lienzo y duerme fuera de vista o con la pestaña oculta", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.route("**/api/auth/refresh", (route) => route.fulfill({ status: 200, json: {} }));
+  await page.goto("/login");
+  await expectPaintedFace(page);
+
+  const first = await readFrame(page);
+  await expect.poll(() => readFrame(page)).not.toBe(first);
+  await page.getByRole("button", { name: "Vita", exact: true }).click();
+  await expect(heroCanvas(page)).toHaveAttribute("data-pose", "greet");
+  await expect(heroCanvas(page)).not.toHaveAttribute("data-pose", "greet");
+
+  const expectFrozen = async () => {
+    await expect.poll(() => heroCanvas(page).evaluate(async (canvas: HTMLCanvasElement) => {
+      const first = canvas.toDataURL();
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      return canvas.toDataURL() === first;
+    })).toBe(true);
+  };
+  await heroPearl(page).evaluate((pearl) => { pearl.style.transform = "translateX(-200vw)"; });
+  await expectFrozen();
+  const offscreen = await readFrame(page);
+  await heroPearl(page).evaluate((pearl) => { pearl.style.removeProperty("transform"); });
+  await expect.poll(() => readFrame(page)).not.toBe(offscreen);
+
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expectFrozen();
+  const hidden = await readFrame(page);
+  await page.evaluate(() => {
+    Reflect.deleteProperty(document, "hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect.poll(() => readFrame(page)).not.toBe(hidden);
+});
+
+test("el acento guardado cambia el botón pero no recolorea la Perla", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    Object.defineProperty(window, "devicePixelRatio", { configurable: true, value: 4 });
+  });
+  await page.route("**/api/auth/refresh", (route) => route.fulfill({ status: 401, json: {} }));
+  await page.goto("/login");
+  await expectPaintedFace(page);
+  const cleanFrame = await readFrame(page);
+  const submit = page.getByRole("button", { name: "Comencemos" });
+  const cleanButton = await submit.evaluate((button) => getComputedStyle(button).backgroundColor);
+  const dpr = await heroCanvas(page).evaluate((canvas: HTMLCanvasElement) =>
+    canvas.width / Math.round(canvas.getBoundingClientRect().width));
+  expect(dpr).toBe(2);
+
+  await page.evaluate(() => localStorage.setItem("copp-accent", "#182D56"));
+  await page.reload();
+  await expectPaintedFace(page);
+  await expect(submit).toHaveCSS("background-color", "rgb(24, 45, 86)");
+  expect(cleanButton).not.toBe("rgb(24, 45, 86)");
+  expect(await readFrame(page)).toBe(cleanFrame);
+  await expectNoHorizontalOverflow(page);
+});

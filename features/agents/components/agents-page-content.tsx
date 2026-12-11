@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Bot, CheckCircle2, Plus, Search, Pencil, Trash2, Layers, ChevronRight } from "lucide-react";
-import { Burbuja } from "@/components/brand/burbuja";
+import { VitaPearl } from "@/components/brand/vita-pearl/vita-pearl";
 import { PageHeader } from "@/components/layout/page-header";
 import { useT } from "@/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
@@ -177,7 +177,7 @@ export function AgentsPageContent() {
         </div>
       ) : agents.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border py-16 text-center">
-          <Burbuja className="[--burbuja-size:3.5rem]" animate />
+          <VitaPearl className="[--burbuja-size:3.5rem]" compact />
           <p className="text-sm font-medium text-foreground">{t('No hay agentes')}</p>
           <p className="text-[12.5px] text-muted-foreground">
             {t('Crea el primer tipo de agente para comenzar.')}

@@ -66,8 +66,16 @@
 
 .presence-burbuja {
   --burbuja-size: clamp(7rem, 32vw, 9rem);
+  display: grid;
+  inline-size: var(--burbuja-size);
+  aspect-ratio: 1;
   margin-block: 0.25rem 0.5rem;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: manipulation;
 }
+
+.presence-burbuja:disabled { cursor: default; }
 
 .presence-welcome {
   width: fit-content;
@@ -237,6 +245,7 @@
     .presence-control input,
     .presence-password-toggle,
     .presence-language,
+    .presence-burbuja,
     .presence-submit,
     .presence-demo button,
     [role="checkbox"]

@@ -9,6 +9,7 @@
     "lint": "eslint",
     "config:check": "node scripts/check-service-urls.mjs",
     "config:test": "node --test scripts/check-service-urls.test.mjs",
+    "test:pearl": "node --test scripts/vita-pearl-model.test.mjs scripts/vita-pearl-liveliness.test.mjs",
     "i18n:apply": "node scripts/i18n-review.mjs",
     "i18n:check": "node scripts/i18n-scan.mjs",
     "e2e": "playwright test",

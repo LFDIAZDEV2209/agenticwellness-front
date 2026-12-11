@@ -57,21 +57,3 @@
   mask-composite: exclude;
   opacity: 0.72;
 }
-
-/* Un solo ciclo, sin movimiento continuo al leer o completar un formulario. */
-@media (prefers-reduced-motion: no-preference) {
-  .burbuja[data-motion="float"] .body {
-    animation: burbuja-float 4.8s ease-in-out;
-  }
-  .burbuja[data-motion="float"] .body::after {
-    animation: burbuja-shimmer 4.8s ease-in-out;
-  }
-}
-
-@keyframes burbuja-float {
-  50% { transform: translateY(-4%) scale(0.99, 1.015); }
-}
-
-@keyframes burbuja-shimmer {
-  50% { opacity: 1; }
-}

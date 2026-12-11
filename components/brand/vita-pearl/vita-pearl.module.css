@@ -1,0 +1,56 @@
+.pearl {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  inline-size: var(--burbuja-size, 4rem);
+  aspect-ratio: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.canvas {
+  position: absolute;
+  inset: -25%;
+  display: block;
+  inline-size: 150%;
+  block-size: 150%;
+  visibility: hidden;
+}
+
+.canvas[data-live] {
+  visibility: visible;
+}
+
+.canvas[data-live] + .fallback {
+  visibility: hidden;
+}
+
+.fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+}
+
+.fallback[data-pose="listening"] { --pearl-iris: var(--pearl-cyan); }
+.fallback[data-pose="thinking"] { --pearl-pink: var(--pearl-edge); }
+.fallback[data-pose="caring"] { --pearl-cyan: var(--pearl-warm); }
+.fallback[data-pose="delight"] { --pearl-iris: var(--pearl-mint); }
+.fallback[data-pose="greet"] { --pearl-iris: var(--pearl-pink); }
+
+.fallback .body {
+  inline-size: 100%;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  color: var(--pearl-ink);
+  fill: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas[data-live] { visibility: hidden; }
+  .canvas[data-live] + .fallback { visibility: visible; }
+}
