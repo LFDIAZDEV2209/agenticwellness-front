@@ -312,17 +312,59 @@ test("la búsqueda se conserva al cambiar de segmento y ?cuentas abre el segment
       name: "Ningún resultado para «isabel» en Personas",
     }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Buscar en todas las cuentas" })
-    .click();
-  await expect(segment(page, /^Todas las cuentas/)).toHaveAttribute(
+  await expect(
+    page.getByText("Hay 1 coincidencia en Usuarios ERP."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Ver en Usuarios ERP" }).click();
+  await expect(segment(page, /^Usuarios ERP/)).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(search).toHaveValue("isabel");
+  await expect(
+    page.getByRole("link", { name: /Isabel Naranjo/ }),
+  ).toBeVisible();
+  await expect(page).not.toHaveURL(/cuentas=/);
+});
+
+test("una búsqueda sin resultados en Usuarios ERP lleva a la persona encontrada", async ({
+  page,
+}) => {
+  await mockAccounts(page);
+  await page.goto("/users");
+  const search = page.getByRole("textbox", { name: "Buscar usuarios" });
+  await search.fill("rodríguez");
+  await expect(
+    page.getByRole("heading", {
+      name: "Ningún resultado para «rodríguez» en Usuarios ERP",
+    }),
+  ).toBeVisible();
+  await expect(page.getByText("Hay 1 coincidencia en Personas.")).toBeVisible();
+  await capture(page, "users-search-elsewhere");
+  await page.getByRole("button", { name: "Ver en Personas" }).click();
+  await expect(segment(page, /^Personas/)).toHaveAttribute(
     "aria-selected",
     "true",
   );
   await expect(
-    page.getByRole("link", { name: /Isabel Naranjo/ }),
+    page.getByRole("link", { name: /Ángel Rodríguez/ }),
   ).toBeVisible();
-  await expect(page).toHaveURL(/cuentas=todas/);
+  await expect(page).toHaveURL(/cuentas=/);
+
+  // Sin coincidencias en ningún segmento no se ofrece el salto.
+  await search.fill("zzzz");
+  await expect(
+    page.getByRole("heading", {
+      name: "Ningún resultado para «zzzz» en Personas",
+    }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Ver en / })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Buscar en todas las cuentas" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Prueba ajustar o limpiar los filtros de búsqueda."),
+  ).toBeVisible();
 });
 
 test("buscar 55551234 encuentra la cuenta por documento", async ({ page }) => {

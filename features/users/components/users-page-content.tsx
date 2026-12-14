@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
+  ArrowRight,
   ArrowUpRight,
   HeartPulse,
   LayoutGrid,
@@ -48,7 +49,7 @@ import {
   getFullName,
   updateUser,
 } from "../services/users-service";
-import type { User, UserStats, UsersFilters } from "../types";
+import type { User, UserAccountType, UserStats, UsersFilters } from "../types";
 import type { DataView } from "@/components/feedback/view-toggle";
 import {
   Pagination,
@@ -584,7 +585,16 @@ export function UsersPageContent() {
                 filters.createdWithin !== "all"
               }
               onCreate={() => router.push("/people/new?mode=user")}
-              onSearchAll={() => changeSegment("all")}
+              elsewhere={
+                segment === "all" || !result
+                  ? null
+                  : (() => {
+                      const other = segment === "erp" ? "patient" : "erp";
+                      const count = result.segmentMatches[other];
+                      return count > 0 ? { segment: other, count } : null;
+                    })()
+              }
+              onShowSegment={changeSegment}
               searchQuery={filters.search.trim()}
               onClearFilters={() =>
                 setFilters({
@@ -807,7 +817,8 @@ function EmptyState({
   segment,
   hasFilters,
   onCreate,
-  onSearchAll,
+  elsewhere,
+  onShowSegment,
   searchQuery,
   onClearFilters,
   canCreate,
@@ -815,18 +826,23 @@ function EmptyState({
   segment: UsersFilters["accountType"];
   hasFilters: boolean;
   onCreate: () => void;
-  onSearchAll: () => void;
+  /** Coincidencias con los mismos filtros en el otro tipo de cuenta. */
+  elsewhere: { segment: UserAccountType; count: number } | null;
+  onShowSegment: (segment: UsersFilters["accountType"]) => void;
   searchQuery: string;
   onClearFilters: () => void;
   canCreate: boolean;
 }) {
   const t = useT();
   const isFilterIssue = hasFilters;
-  const segmentName = {
+  const segmentNames = {
     erp: t("Usuarios ERP"),
     patient: t("Personas"),
     all: t("Todas las cuentas"),
-  }[segment];
+  };
+  const segmentName = segmentNames[segment];
+  // Solo cuando los filtros vacían este segmento y la cuenta está en el otro.
+  const hint = isFilterIssue ? elsewhere : null;
 
   return (
     <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-card px-4 py-14 sm:py-16">
@@ -859,7 +875,14 @@ function EmptyState({
                 : t("No hay cuentas registradas")}
         </h3>
         <p className="mt-1 text-[13px] text-muted-foreground">
-          {isFilterIssue
+          {hint
+            ? t(
+                hint.count === 1
+                  ? "Hay {count} coincidencia en {segment}."
+                  : "Hay {count} coincidencias en {segment}.",
+                { count: String(hint.count), segment: segmentNames[hint.segment] },
+              )
+            : isFilterIssue
             ? t("Prueba ajustar o limpiar los filtros de búsqueda.")
             : segment === "patient"
               ? t("Aparecerán aquí cuando se registren en la app móvil.")
@@ -867,13 +890,19 @@ function EmptyState({
         </p>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2">
+        {hint ? (
+          <Button size="sm" onClick={() => onShowSegment(hint.segment)}>
+            {t("Ver en {segment}", { segment: segmentNames[hint.segment] })}
+            <ArrowRight data-icon="inline-end" />
+          </Button>
+        ) : null}
         {isFilterIssue ? (
           <Button size="sm" variant="outline" onClick={onClearFilters}>
             {t("Limpiar filtros")}
           </Button>
         ) : null}
-        {isFilterIssue && segment !== "all" ? (
-          <Button size="sm" variant="ghost" onClick={onSearchAll}>
+        {isFilterIssue && !hint && segment !== "all" ? (
+          <Button size="sm" variant="ghost" onClick={() => onShowSegment("all")}>
             {t("Buscar en todas las cuentas")}
           </Button>
         ) : null}
@@ -888,6 +917,7 @@ function EmptyState({
         {canCreate && (
           <Button
             size="sm"
+            variant={hint ? "outline" : "default"}
             onClick={onCreate}
           >
             <Plus data-icon="inline-start" />

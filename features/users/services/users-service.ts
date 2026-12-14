@@ -11,7 +11,6 @@
 import { apiFetch } from "@/lib/api/http";
 import { env } from "@/lib/config/env";
 import type {
-  PaginatedResult,
   PermissionWithOrigin,
   User,
   UserAccountType,
@@ -20,6 +19,7 @@ import type {
   UserStats,
   UserUpdateInput,
   UsersFilters,
+  UsersPageResult,
 } from "../types";
 import type { Permission } from "@/features/permissions/types";
 import type { Role } from "@/features/roles/types";
@@ -48,7 +48,7 @@ export async function fetchUsers(
   filters: UsersFilters,
   sort: UserSort,
   signal?: AbortSignal,
-): Promise<PaginatedResult<User>> {
+): Promise<UsersPageResult> {
   const users = await apiFetch<User[]>(PATH, { signal });
 
   const filtered = filterUsers(users, filters);
@@ -65,7 +65,23 @@ export async function fetchUsers(
     page: safePage,
     pageSize,
     totalPages,
+    segmentMatches: countSegmentMatches(users, filters),
   };
+}
+
+/**
+ * Coincidencias por tipo de cuenta con los filtros que se conservan al
+ * cambiar de segmento (búsqueda, estado y fecha; el rol se reinicia).
+ */
+export function countSegmentMatches(
+  users: User[],
+  filters: UsersFilters,
+): Record<UserAccountType, number> {
+  const counts: Record<UserAccountType, number> = { erp: 0, patient: 0 };
+  for (const user of filterUsers(users, { ...filters, accountType: "all", role: "all" })) {
+    counts[getAccountType(user)]++;
+  }
+  return counts;
 }
 
 export function getAccountType(user: User): UserAccountType {

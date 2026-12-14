@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { PaginatedResult, User, UserSort, UsersFilters } from "../types";
+import type { UserSort, UsersFilters, UsersPageResult } from "../types";
 import { fetchUsers } from "../services/users-service";
 
 interface UseUsersReturn {
-  result: PaginatedResult<User> | null;
+  result: UsersPageResult | null;
   loading: boolean;
   filters: UsersFilters;
   sort: UserSort;
@@ -26,7 +26,7 @@ export function useUsers(
   initialPage = 1,
   initialPageSize = 10,
 ): UseUsersReturn {
-  const [result, setResult] = useState<PaginatedResult<User> | null>(null);
+  const [result, setResult] = useState<UsersPageResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [page, setPageState] = useState(initialPage);

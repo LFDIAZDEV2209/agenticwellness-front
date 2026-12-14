@@ -91,6 +91,15 @@ export interface PaginatedResult<T> {
 }
 
 /**
+ * Página del directorio más las coincidencias de cada tipo de cuenta con la
+ * misma búsqueda, estado y fecha (sin el filtro por rol, que se reinicia al
+ * cambiar de segmento). Permite avisar cuando la cuenta está en otra pestaña.
+ */
+export interface UsersPageResult extends PaginatedResult<User> {
+  segmentMatches: Record<UserAccountType, number>;
+}
+
+/**
  * Estadísticas del módulo, calculadas sobre la lista completa de usuarios
  * (la misma que ya trae GET /api/auth/users). "newThisWeek" usa el
  * createdAt real; no requiere mock.
