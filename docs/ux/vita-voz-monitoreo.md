@@ -106,7 +106,7 @@ flowchart TD
 | Trabajo                    | Pasos desde Monitoreo                                |
 | -------------------------- | ---------------------------------------------------- |
 | ¿Está bien hoy?            | 1: abrir la pestaña                                  |
-| ¿Qué pasó en esa llamada?  | 3: pestaña, Llamadas, elegir la hora                 |
+| ¿Qué pasó en esa llamada? | 3: pestaña, escribir la hora, elegir la llamada |
 | ¿Qué falla más?            | 1: los tres primeros están en Salud; 2 para la lista |
 | ¿Rompió algo esta versión? | 2                                                    |
 
@@ -116,19 +116,21 @@ flowchart TD
 - El caso del 15-12-2026 16:02:46Z (despliegue en mitad de una llamada, siete órdenes contestadas solo hablando) figuraba como `completed`.
 - Las cinco vistas aprobadas no incluyen cómo **encontrar** una llamada: solo se llega desde un problema. El trabajo 2 quedaba sin camino.
 
-## 5. Propuestas y decisiones pendientes
+## 5. Decisiones
 
-| #   | Asunto                                                                                   | Por defecto                                                                      | Quién decide |
-| --- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------ |
-| 1   | Lista de llamadas por fecha y hora dentro de la vista Sesión, con la ruta `GET sessions` | Se incluye. Sin ella no se puede atender un reporte                              | Orquestador  |
-| 2   | Qué cuenta como éxito cuando la persona interrumpe a Vita                                | Fuera del cálculo si ya había respuesta; fallo si aún no                         | Luis         |
-| 3   | Objetivos de éxito y de p95 de primera respuesta                                         | Sin color de bien o mal hasta fijarlos; solo comparación con el periodo anterior | Luis         |
-| 4   | Mínimo de turnos para mostrar un p95                                                     | 20. Por debajo, «Pocos datos» y el conteo                                        | Orquestador  |
+| # | Asunto | Decisión | Quién |
+| --- | --- | --- | --- |
+| 1 | Lista de llamadas por hora (`GET sessions`) y versiones (`GET releases`) | Incluidas, con `Agents.View` y paginadas. Buscar por hora es el camino principal | Orquestador, 15-12-2026 |
+| 2 | Interrupción del paciente | Si Vita ya respondía, no es fallo y se cuenta aparte. Si se corta antes, es fallo | Orquestador, provisional; informado a Luis |
+| 3 | Objetivos | Acción completada, 95 %. Primera respuesta p95, 3 s y límite rojo de 5 s. Llamadas sin corte, 99 % | Orquestador, provisional; informado a Luis |
+| 4 | Dónde viven los objetivos | En la configuración de la IA; `health` los devuelve | Orquestador |
+| 5 | Mínimo de casos para juzgar un dato | 20. Por debajo, conteo y «Pocos datos» | Este mapa |
 
 ## 6. Contratos de pantalla
 
 Comunes a las cinco vistas:
 
+- **Buscar una llamada por hora** está siempre visible en la cabecera de la pestaña. Lleva a Llamadas con las más cercanas a esa hora.
 - **Navegación interna:** Salud, Problemas, Llamadas, Versiones, Evaluaciones. La vista, los filtros y la llamada abierta viven en la URL, para compartir un enlace y para que funcione «Atrás».
 - **Filtros:** periodo (hoy, 7, 30 y 90 días) y uso (real, pruebas, todo). Por defecto, hoy y uso real.
 - **Horas** en la zona del navegador, con la zona escrita.
@@ -143,10 +145,11 @@ Comunes a las cinco vistas:
 
 | Dato                                                                                       | Origen        | Jerarquía | Formato                                                                 |
 | ------------------------------------------------------------------------------------------ | ------------- | --------- | ----------------------------------------------------------------------- |
-| Turnos completos                                                                           | `[diseño]`    | Héroe     | Porcentaje, «412 de 430 turnos» y diferencia con el periodo anterior    |
+| Órdenes con la acción completada | `[diseño]` | Héroe | Porcentaje, «412 de 430 órdenes», objetivo (95 %) y diferencia con el periodo anterior |
 | Recorrido de la orden: recibida, admitida, respondida, pantalla movida, tarjeta confirmada | `[propuesto]` | Héroe     | Embudo con cuántas siguen y dónde se pierden                            |
-| Primera respuesta, p50 y p95                                                               | `[diseño]`    | Soporte   | Segundos con un decimal y tendencia por día                             |
-| Cortes y rechazos                                                                          | `[diseño]`    | Soporte   | Conteo y tendencia                                                      |
+| Primera respuesta, p50 y p95 | `[diseño]` | Soporte | Segundos con un decimal, objetivo, límite rojo y diferencia con el periodo anterior |
+| Llamadas sin corte | `[diseño]` | Soporte | Porcentaje, objetivo (99 %) y diferencia |
+| Interrupciones y órdenes reemplazadas | `[diseño]` | Detalle | Conteo aparte, sin juicio |
 | Tres problemas con más llamadas afectadas                                                  | `[diseño]`    | Soporte   | Frase, conteo y enlace                                                  |
 | Registros perdidos                                                                         | `[diseño]`    | Detalle   | Solo si hay: «Faltan 37 registros. Los totales pueden quedarse cortos.» |
 
@@ -213,7 +216,7 @@ Dentro de una llamada:
 | -------------------------- | ----------------------------------------------- | ------------------------ |
 | 403                        | No tienes acceso a Monitoreo                    | A quién pedirlo          |
 | 404 en una llamada         | Esta llamada ya no está                         | Ver llamadas recientes   |
-| 404 en todas las rutas     | El registro de voz está apagado en este entorno | Ninguna                  |
+| `enabled: false` en Salud | El registro de voz está apagado en este entorno | Ninguna |
 | 409 al cambiar un problema | Otra persona cambió este problema               | Muestra el estado actual |
 | 5xx o sin conexión         | No pudimos cargar los datos de voz              | Reintentar               |
 
@@ -223,14 +226,14 @@ Base: `api/v1/agents/voice-monitoring`. Todas aceptan `from`, `to` y `usage` (`r
 
 | Ruta                | Cambio frente a `design.md`                                                                                                                                |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET health`        | Añadir el resultado de los turnos (completos, con fallo, interrumpidos, reemplazados, sin cierre), el conteo por tramo del recorrido y el periodo anterior |
+| `GET health` | Resultado de los turnos, conteo por tramo, periodo anterior, objetivos de la configuración y `enabled` |
 | `GET issues`        | Sin cambio. Cada problema lleva hasta cinco llamadas recientes, sus marcas y la versión que lo trajo                                                       |
-| `GET sessions`      | **Nueva** `[propuesto]`: lista paginada por fecha, con filtro de fallos                                                                                    |
+| `GET sessions` | Añadida al diseño. Paginada; con `around` ordena por cercanía a esa hora; filtro de fallos |
 | `GET sessions/{id}` | Añadir la conclusión como código (turno y etapa del primer fallo) y si el turno es asignado                                                                |
-| `GET releases`      | **Nueva** `[propuesto]`: la vista Versiones no tenía ruta propia                                                                                           |
+| `GET releases` | Añadida al diseño. Paginada, por servicio |
 | `GET evaluations`   | Sin cambio                                                                                                                                                 |
 | `PATCH issues/{id}` | Añadir la revisión leída, para responder 409 si cambió                                                                                                     |
 
-Para distinguir «apagado» de «sin datos», `health` responde 200 con `enabled: false`, en lugar de 404, cuando el interruptor está apagado. Si se acepta, la fila «404 en todas las rutas» sobra.
+Con el interruptor apagado, `health` responde 200 con `enabled: false`, para distinguirlo de un periodo sin llamadas.
 
 El resultado del turno y la conclusión se calculan en el servidor. El ERP solo traduce códigos, con la misma copia del catálogo y su prueba de paridad.
