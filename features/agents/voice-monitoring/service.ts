@@ -42,6 +42,8 @@ export interface CallFilters {
   /** Hora del aviso, en ISO: ordena por cercanía. */
   around?: string;
   failedOnly?: boolean;
+  /** Llamadas con alguna orden contestada solo con voz y por revisar. */
+  suspiciousOnly?: boolean;
   page?: number;
 }
 

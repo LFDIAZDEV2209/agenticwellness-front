@@ -34,8 +34,28 @@ export interface VoiceTargets {
   minSamples: number;
 }
 
+/** Motivo de la ruta: códigos de la etapa `route` del catálogo. */
+export type RouteReason =
+  | "general"
+  | "capability"
+  | "service_fast_path"
+  | "catalog_rule"
+  | "continuity"
+  | "structured_classifier"
+  | "clarification"
+  | "explicit"
+  | "other";
+
+/** Turnos contestados sin enviar ningún paso al teléfono, sobre todos los turnos. */
+export interface VoiceOnlyTurns extends VoiceRatio {
+  byReason: { reason: RouteReason; count: number }[];
+  /** Ruta general, consulta de conocimiento y piloto activo: por revisar, no son fallos. */
+  suspicious: number;
+}
+
 export interface VoiceMetrics {
   actions: VoiceRatio;
+  voiceOnly: VoiceOnlyTurns;
   uncutCalls: VoiceRatio;
   firstResponse: VoiceLatency;
   turns: Record<TurnResult, number>;
@@ -120,6 +140,8 @@ export interface VoiceStage {
 export interface VoiceTurn {
   ordinal: number | null;
   result: TurnResult;
+  route: RouteReason | null;
+  suspicious: boolean;
   startedAt: string;
   stages: VoiceStage[];
 }

@@ -126,6 +126,21 @@ flowchart TD
 | 4 | Dónde viven los objetivos | En la configuración de la IA; `health` los devuelve | Orquestador |
 | 5 | Mínimo de casos para juzgar un dato | 20. Por debajo, conteo y «Pocos datos» | Este mapa |
 
+### Solo con voz
+
+«Acción completada» mide las órdenes que llegaron a enviar un paso. Por sí sola escondería las que Vita contestó hablando, así que los dos datos van juntos y siempre visibles. Motivos en pantalla:
+
+| Código | En pantalla |
+| --- | --- |
+| `general` | Respuesta general |
+| `capability` | Consulta de datos del paciente |
+| `service_fast_path` | Saludo o ayuda sobre Vita |
+| `catalog_rule`, `structured_classifier`, `continuity`, `explicit` | Respondió un especialista |
+| `clarification` | Vita pidió aclarar |
+| `other` | Otro motivo |
+
+Sospechosa: «Pudo ser una orden que Vita no reconoció». Se revisa; no cuenta como fallo.
+
 ## 6. Contratos de pantalla
 
 Comunes a las cinco vistas:
@@ -146,6 +161,7 @@ Comunes a las cinco vistas:
 | Dato                                                                                       | Origen        | Jerarquía | Formato                                                                 |
 | ------------------------------------------------------------------------------------------ | ------------- | --------- | ----------------------------------------------------------------------- |
 | Órdenes con la acción completada | `[diseño]` | Héroe | Porcentaje, «412 de 430 órdenes», objetivo (95 %) y diferencia con el periodo anterior |
+| Órdenes resueltas solo con voz | `[diseño]` | Héroe | «9 de 14 turnos», desglose por motivo en lenguaje claro y diferencia con el periodo anterior. Enlace a las sospechosas: «4 por revisar» |
 | Recorrido de la orden: recibida, admitida, respondida, pantalla movida, tarjeta confirmada | `[propuesto]` | Héroe     | Embudo con cuántas siguen y dónde se pierden                            |
 | Primera respuesta, p50 y p95 | `[diseño]` | Soporte | Segundos con un decimal, objetivo, límite rojo y diferencia con el periodo anterior |
 | Llamadas sin corte | `[diseño]` | Soporte | Porcentaje, objetivo (99 %) y diferencia |
