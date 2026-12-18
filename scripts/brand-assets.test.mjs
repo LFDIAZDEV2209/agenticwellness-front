@@ -10,9 +10,6 @@ const rasterNames = ["icon-192.png", "icon-512.png", "maskable-512.png"];
 test("la identidad publicada coincide con el manifiesto Perla Iris", () => {
   for (const [path, source] of [
     ["public/brand/agentic-wellness-symbol.svg", "perla-iris.svg"],
-    ["app/icon.svg", "perla-iris.svg"],
-    ["app/favicon.ico", "favicon.ico"],
-    ["app/apple-icon.png", "apple-icon.png"],
     ...rasterNames.map((name) => [`public/brand/${name}`, name]),
   ]) {
     const file = read(path);
@@ -20,6 +17,20 @@ test("la identidad publicada coincide con el manifiesto Perla Iris", () => {
     assert.equal(bytes.length, canonical.assets[source].bytes, path);
     assert.equal(createHash("sha256").update(bytes).digest("hex"), canonical.assets[source].sha256, path);
   }
+});
+
+// Favicon del ERP: Bubble Buddy (2026-12-18). Es independiente de la Perla Iris
+// (hero, expresiones, PWA y Android siguen saliendo de brand-assets.json).
+test("el favicon del ERP es el Bubble Buddy: ICO 16/32/48, icon.png y apple-icon opaco", () => {
+  const ico = read("app/favicon.ico");
+  assert.deepEqual([...ico.subarray(0, 6)], [0, 0, 1, 0, 3, 0]);
+  for (const [index, size] of [16, 32, 48].entries()) {
+    assert.deepEqual([ico[6 + 16 * index], ico[7 + 16 * index]], [size, size]);
+  }
+  const dims = (file) => [file.readUInt32BE(16), file.readUInt32BE(20), file[25]];
+  assert.deepEqual(dims(read("app/icon.png")), [128, 128, 6]);
+  assert.deepEqual(dims(read("app/apple-icon.png")), [180, 180, 2]); // RGB opaco
+  assert.throws(() => read("app/icon.svg"), "la Perla ya no es el icono SVG del ERP");
 });
 
 test("el webmanifest publica las variantes canónicas con propósito correcto", () => {
