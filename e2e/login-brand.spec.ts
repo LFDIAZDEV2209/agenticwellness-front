@@ -41,7 +41,7 @@ test("publica la Burbuja viva, favicon, apple icon, manifest y noindex", async (
   expect(problems).toEqual([]);
 
   await expect(page).toHaveTitle("Agentic Wellness IA · ERP");
-  for (const selector of ['link[rel=icon][href*="favicon.ico"]', 'link[rel=icon][type="image/svg+xml"]',
+  for (const selector of ['link[rel=icon][href*="favicon.ico"]', 'link[rel=icon][type="image/png"]',
     'link[rel=apple-touch-icon]', 'link[rel=manifest]']) await expect(page.locator(selector)).toHaveCount(1);
   await expect(page.locator('meta[name=robots]')).toHaveAttribute("content", /noindex/);
   await expect(page.locator('meta[name="theme-color"]')).toHaveCount(2);
@@ -54,7 +54,7 @@ test("publica la Burbuja viva, favicon, apple icon, manifest y noindex", async (
   ]);
   const ico = await (await request.get("/favicon.ico")).body();
   expect([...ico.subarray(0, 6)]).toEqual([0, 0, 1, 0, 3, 0]);
-  for (const url of ["/icon.svg", "/apple-icon.png", `${base}/maskable-512.png`]) {
+  for (const url of ["/icon.png", "/apple-icon.png", `${base}/maskable-512.png`]) {
     expect((await request.get(url)).ok(), url).toBeTruthy();
   }
   expect(await (await request.get("/robots.txt")).text()).toMatch(/Disallow: \/\s*$/m);

@@ -82,7 +82,7 @@ export async function generateMetadata(): Promise<Metadata> {
         ? `${brand} clinical administration panel`
         : `Panel de administración clínica de ${brand}`,
     // ERP privado: nunca indexable. Los iconos salen de las convenciones de
-    // archivo (favicon.ico, icon.svg, apple-icon.png) y de manifest.ts.
+    // archivo (favicon.ico, icon.png, apple-icon.png: Bubble Buddy) y de manifest.ts.
     robots: { index: false, follow: false },
   };
 }
