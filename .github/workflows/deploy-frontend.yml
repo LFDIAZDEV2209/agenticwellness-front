@@ -2,7 +2,7 @@ name: Deploy Frontend
 
 on:
   push:
-    branches: [dev]
+    branches: [dev, main]
     paths:
       - "**"
   workflow_dispatch:
@@ -12,17 +12,19 @@ permissions:
   contents: read
 
 concurrency:
-  group: deploy-frontend-dev
+  group: deploy-frontend-${{ github.ref_name }}
   cancel-in-progress: true
 
 env:
   AWS_REGION: us-east-2
   ECR_REGISTRY: 933629770820.dkr.ecr.us-east-2.amazonaws.com
   ECR_REPOSITORY: cooppadresd-frontend
-  ECS_CLUSTER: agenticwellness-cluster
-  ECS_SERVICE: agenticwellness-frontend
-  NEXT_PUBLIC_GATEWAY_URL: https://erp.agenticwellness.ai
-  NEXT_PUBLIC_COMMUNITY_API_URL: https://erp.agenticwellness.ai
+  # main = stack vivo (el de la revisión de Apple / producción); dev = copia aislada de desarrollo.
+  # NEXT_PUBLIC_* se incorpora al bundle al compilar: la imagen de dev solo habla con dev y la de main solo con producción.
+  ECS_CLUSTER: ${{ github.ref_name == 'main' && 'agenticwellness-cluster' || 'agenticwellness-dev-cluster' }}
+  ECS_SERVICE: ${{ github.ref_name == 'main' && 'agenticwellness-frontend' || 'agenticwellness-dev-frontend' }}
+  NEXT_PUBLIC_GATEWAY_URL: ${{ github.ref_name == 'main' && 'https://erp.agenticwellness.ai' || 'https://erp-dev.agenticwellness.ai' }}
+  NEXT_PUBLIC_COMMUNITY_API_URL: ${{ github.ref_name == 'main' && 'https://erp.agenticwellness.ai' || 'https://erp-dev.agenticwellness.ai' }}
   NEXT_PUBLIC_APPLICATION_CODE: erp
   NEXT_PUBLIC_SESSION_IDLE_MINUTES: "30"
 
@@ -97,7 +99,7 @@ jobs:
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: arn:aws:iam::933629770820:role/cooppadresd-gha-frontend
+          role-to-assume: ${{ github.ref_name == 'main' && 'arn:aws:iam::933629770820:role/cooppadresd-gha-frontend' || 'arn:aws:iam::933629770820:role/agenticwellness-dev-gha-deploy' }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Login ECR
