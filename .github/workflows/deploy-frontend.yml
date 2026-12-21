@@ -2,7 +2,7 @@ name: Deploy Frontend
 
 on:
   push:
-    branches: [dev]
+    branches: [dev, main]
     paths:
       - "**"
   workflow_dispatch:
@@ -12,15 +12,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: deploy-frontend-dev
+  group: deploy-frontend-${{ github.ref_name }}
   cancel-in-progress: true
 
 env:
   AWS_REGION: us-east-2
   ECR_REGISTRY: 933629770820.dkr.ecr.us-east-2.amazonaws.com
   ECR_REPOSITORY: cooppadresd-frontend
-  ECS_CLUSTER: agenticwellness-cluster
-  ECS_SERVICE: agenticwellness-frontend
+  # main = stack vivo (el de la revisión de Apple / producción); dev = copia aislada de desarrollo.
+  # NEXT_PUBLIC_* se incorpora al bundle al compilar: la imagen de dev solo habla con dev y la de main solo con producción.
+  ECS_CLUSTER: ${{ github.ref_name == 'main' && 'agenticwellness-cluster' || 'agenticwellness-dev-cluster' }}
+  ECS_SERVICE: ${{ github.ref_name == 'main' && 'agenticwellness-frontend' || 'agenticwellness-dev-frontend' }}
+  # Valores del stack vivo (main). En dev el paso 'Seleccionar stack' los reemplaza por erp-dev antes de compilar.
   NEXT_PUBLIC_GATEWAY_URL: https://erp.agenticwellness.ai
   NEXT_PUBLIC_COMMUNITY_API_URL: https://erp.agenticwellness.ai
   NEXT_PUBLIC_APPLICATION_CODE: erp
@@ -32,6 +35,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Seleccionar stack (dev usa erp-dev)
+        if: github.ref_name != 'main'
+        run: |
+          echo 'NEXT_PUBLIC_GATEWAY_URL=https://erp-dev.agenticwellness.ai' >> "$GITHUB_ENV"
+          echo 'NEXT_PUBLIC_COMMUNITY_API_URL=https://erp-dev.agenticwellness.ai' >> "$GITHUB_ENV"
       # Corepack ANTES de setup-node: el cache de yarn ejecuta yarn cache dir
       # y con Yarn 1 global falla por packageManager (yarn@4.18.0).
       - name: Activar Corepack (Yarn 4)
@@ -71,6 +79,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Seleccionar stack (dev usa erp-dev)
+        if: github.ref_name != 'main'
+        run: |
+          echo 'NEXT_PUBLIC_GATEWAY_URL=https://erp-dev.agenticwellness.ai' >> "$GITHUB_ENV"
+          echo 'NEXT_PUBLIC_COMMUNITY_API_URL=https://erp-dev.agenticwellness.ai' >> "$GITHUB_ENV"
       # Reproduce el motor y almacenamiento del deploy válido del 9 de noviembre.
       # No depender del Docker preinstalado, que cambia con la imagen del runner.
       - name: Setup Docker (versión fijada)
@@ -97,7 +110,7 @@ jobs:
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: arn:aws:iam::933629770820:role/cooppadresd-gha-frontend
+          role-to-assume: ${{ github.ref_name == 'main' && 'arn:aws:iam::933629770820:role/cooppadresd-gha-frontend' || 'arn:aws:iam::933629770820:role/agenticwellness-dev-gha-deploy' }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Login ECR
