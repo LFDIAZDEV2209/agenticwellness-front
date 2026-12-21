@@ -23,8 +23,9 @@ env:
   # NEXT_PUBLIC_* se incorpora al bundle al compilar: la imagen de dev solo habla con dev y la de main solo con producción.
   ECS_CLUSTER: ${{ github.ref_name == 'main' && 'agenticwellness-cluster' || 'agenticwellness-dev-cluster' }}
   ECS_SERVICE: ${{ github.ref_name == 'main' && 'agenticwellness-frontend' || 'agenticwellness-dev-frontend' }}
-  NEXT_PUBLIC_GATEWAY_URL: ${{ github.ref_name == 'main' && 'https://erp.agenticwellness.ai' || 'https://erp-dev.agenticwellness.ai' }}
-  NEXT_PUBLIC_COMMUNITY_API_URL: ${{ github.ref_name == 'main' && 'https://erp.agenticwellness.ai' || 'https://erp-dev.agenticwellness.ai' }}
+  # Valores del stack vivo (main). En dev el paso 'Seleccionar stack' los reemplaza por erp-dev antes de compilar.
+  NEXT_PUBLIC_GATEWAY_URL: https://erp.agenticwellness.ai
+  NEXT_PUBLIC_COMMUNITY_API_URL: https://erp.agenticwellness.ai
   NEXT_PUBLIC_APPLICATION_CODE: erp
   NEXT_PUBLIC_SESSION_IDLE_MINUTES: "30"
 
@@ -34,6 +35,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Seleccionar stack (dev usa erp-dev)
+        if: github.ref_name != 'main'
+        run: |
+          echo 'NEXT_PUBLIC_GATEWAY_URL=https://erp-dev.agenticwellness.ai' >> "$GITHUB_ENV"
+          echo 'NEXT_PUBLIC_COMMUNITY_API_URL=https://erp-dev.agenticwellness.ai' >> "$GITHUB_ENV"
       # Corepack ANTES de setup-node: el cache de yarn ejecuta yarn cache dir
       # y con Yarn 1 global falla por packageManager (yarn@4.18.0).
       - name: Activar Corepack (Yarn 4)
@@ -73,6 +79,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Seleccionar stack (dev usa erp-dev)
+        if: github.ref_name != 'main'
+        run: |
+          echo 'NEXT_PUBLIC_GATEWAY_URL=https://erp-dev.agenticwellness.ai' >> "$GITHUB_ENV"
+          echo 'NEXT_PUBLIC_COMMUNITY_API_URL=https://erp-dev.agenticwellness.ai' >> "$GITHUB_ENV"
       # Reproduce el motor y almacenamiento del deploy válido del 9 de noviembre.
       # No depender del Docker preinstalado, que cambia con la imagen del runner.
       - name: Setup Docker (versión fijada)
