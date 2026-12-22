@@ -645,7 +645,7 @@ export const navModules: NavModule[] = [
         permission: "Community.View",
       },
       {
-        label: "Redes Agentic Wellness IA",
+        label: "Redes Vita by Antares",
         href: "/community/networks",
         icon: Sparkles,
         hidden: true,
@@ -686,7 +686,7 @@ export function getBreadcrumbSegments(
   pathname: string,
 ): { label: string; href?: string }[] {
   const segments: { label: string; href?: string }[] = [
-    { label: "Agentic Wellness IA", href: "/dashboard" },
+    { label: "Vita by Antares", href: "/dashboard" },
   ];
 
   if (pathname.startsWith("/nutrition/")) {

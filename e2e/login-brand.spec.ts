@@ -40,7 +40,7 @@ test("publica la Burbuja viva, favicon, apple icon, manifest y noindex", async (
   expect(images.filter((url) => !url.startsWith(new URL(page.url()).origin) || /LogoIndividual|LogoConLetras|unsplash/i.test(url))).toEqual([]);
   expect(problems).toEqual([]);
 
-  await expect(page).toHaveTitle("Agentic Wellness IA · ERP");
+  await expect(page).toHaveTitle("Vita by Antares | Agentic Wellness IA");
   for (const selector of ['link[rel=icon][href*="favicon.ico"]', 'link[rel=icon][type="image/png"]',
     'link[rel=apple-touch-icon]', 'link[rel=manifest]']) await expect(page.locator(selector)).toHaveCount(1);
   await expect(page.locator('meta[name=robots]')).toHaveAttribute("content", /noindex/);
@@ -147,6 +147,7 @@ test("muestra el aviso de expiración y lo localiza, sin recuperación ficticia"
   await page.getByRole("button", { name: "Cambiar idioma a English" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sign in");
   await expect(alert).toContainText("Your session");
+  await expect(page.getByText("Vita by Antares", { exact: true })).toBeVisible();
   await expect(page.getByText("Agentic Wellness AI", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
   await expect(page.locator(".presence-welcome")).toContainText("Welcome back.");

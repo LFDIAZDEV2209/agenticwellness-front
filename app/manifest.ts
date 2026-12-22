@@ -1,15 +1,15 @@
 import type { MetadataRoute } from "next";
 
 /**
- * Manifest mínimo de identidad de Agentic Wellness para el ERP. No convierte el
+ * Manifest mínimo de identidad de Vita by Antares para el ERP. No convierte el
  * ERP en PWA instalable (`display: "browser"`, sin service worker nuevo): solo
  * aporta nombre, colores e iconos de marca a navegadores y accesos directos.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Agentic Wellness · ERP",
-    short_name: "AW ERP",
-    description: "Agentic Wellness AI clinical administration panel",
+    name: "Vita by Antares · ERP",
+    short_name: "Vita",
+    description: "Vita by Antares · Agentic Wellness AI clinical administration panel",
     start_url: "/",
     display: "browser",
     background_color: "#f7f5fc",

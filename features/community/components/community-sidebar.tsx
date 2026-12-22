@@ -37,7 +37,7 @@ export function CommunitySidebar({ onNavigate }: CommunitySidebarProps) {
       {/* Brand */}
       <div className="flex items-center gap-2.5 border-b border-white/8 px-5 py-5">
         <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-sm font-black text-primary-foreground">
-          A
+          V
         </div>
         <div className="flex flex-col leading-tight">
           <span className="text-[15px] font-extrabold tracking-wide text-white">

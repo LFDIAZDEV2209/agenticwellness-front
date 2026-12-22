@@ -121,7 +121,7 @@ export function ClubLivesTab({
                     >
                       {live.status === "PROGRAMADO"
                         ? t("Programado")
-                        : t("Live Agentic Wellness IA")}
+                        : t("Live Vita by Antares")}
                     </span>
                   </>
                 )}

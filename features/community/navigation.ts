@@ -124,7 +124,7 @@ export const erpNavSections: ErpNavSection[] = [
         permission: "Community.View",
       },
       {
-        label: "Redes Agentic Wellness IA",
+        label: "Redes Vita by Antares",
         href: "/community/networks",
         icon: Share2,
         permission: "Community.Manage",
@@ -133,4 +133,4 @@ export const erpNavSections: ErpNavSection[] = [
   },
 ];
 
-export const communityBrand = "Agentic Wellness IA · ERP Comunidad";
+export const communityBrand = "Vita by Antares · ERP Comunidad";
