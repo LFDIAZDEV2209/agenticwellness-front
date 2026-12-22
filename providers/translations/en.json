@@ -7021,5 +7021,7 @@
   "Eliminar suscripción": "Delete subscription",
   "Se eliminó la suscripción simulada {reference}.": "Simulated subscription {reference} was deleted.",
   "Se eliminó la suscripción simulada.": "The simulated subscription was deleted.",
-  "Ya no aparece en esta lista. Ninguna cuenta de usuario se modificó.": "It no longer appears in this list. No user account was changed."
+  "Ya no aparece en esta lista. Ninguna cuenta de usuario se modificó.": "It no longer appears in this list. No user account was changed.",
+  "Tests que las componen y personas asignadas": "Tests in each battery and assigned people",
+  "Aún no hay baterías configuradas.": "No batteries configured yet."
 }

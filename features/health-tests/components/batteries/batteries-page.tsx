@@ -18,9 +18,12 @@ import {
 } from "lucide-react";
 import { useT } from "@/providers/i18n-provider";
 import { useAuth } from "@/providers/auth-provider";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
+import { SectionHeader } from "@/components/layout/section-header";
 import { StatCard } from "@/components/feedback/stat-card";
+import { StatusBadge } from "@/components/feedback/status-badge";
 import {
   useCatalog,
   useCoverage,
@@ -31,6 +34,7 @@ import { formatDate } from "../../lib/format";
 import { healthTestsApi } from "../../services/health-tests-service";
 import { StatSkeleton } from "../shared/module-chart-card";
 import { ModuleErrorState } from "../shared/module-states";
+import { BatteryStateBadge } from "./battery-state-badge";
 import {
   AssignPatientsDialog,
   type AssignPatientOption,
@@ -233,47 +237,57 @@ export function BatteriesPage() {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-[repeat(auto-fit,minmax(320px,1fr))]">
-        {data.batteries.map((battery) => (
-          <BatteryCard
-            key={battery.id}
-            battery={battery}
-            tests={battery.testIds
-              .map((id) => testsById.get(id))
-              .filter((test): test is HealthTest => Boolean(test))}
-            assignedCount={assignedByBattery.get(battery.id) ?? 0}
-            hasAssign={hasAssign}
-            onAssign={setAssignTarget}
-          />
-        ))}
-      </div>
-
-      <section className="flex flex-col gap-3">
-        <div>
-          <h2 className="text-[13.5px] font-bold text-foreground">
-            {t("Momentos del programa")}
-          </h2>
-          <p className="text-[11.5px] text-muted-foreground">
-            {t(
-              "Cada momento agrupa los tests que se aplican en una etapa del acompañamiento.",
-            )}
+      <section className="flex flex-col overflow-hidden rounded-2xl border border-brand-blue-soft/40 bg-card shadow-xs">
+        <SectionHeader
+          title={t("Baterías configuradas")}
+          description={t("Tests que las componen y personas asignadas")}
+          icon={Layers}
+          variant="primary"
+        />
+        {data.batteries.length === 0 ? (
+          <p className="px-5 py-10 text-center text-[12px] text-muted-foreground">
+            {t("Aún no hay baterías configuradas.")}
           </p>
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        ) : (
+          <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-[repeat(auto-fit,minmax(340px,1fr))]">
+            {data.batteries.map((battery) => (
+              <BatteryCard
+                key={battery.id}
+                battery={battery}
+                tests={battery.testIds
+                  .map((id) => testsById.get(id))
+                  .filter((test): test is HealthTest => Boolean(test))}
+                assignedCount={assignedByBattery.get(battery.id) ?? 0}
+                hasAssign={hasAssign}
+                onAssign={setAssignTarget}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="flex flex-col overflow-hidden rounded-2xl border border-brand-blue-soft/40 bg-card shadow-xs">
+        <SectionHeader
+          title={t("Momentos del programa")}
+          description={t(
+            "Cada momento agrupa los tests que se aplican en una etapa del acompañamiento.",
+          )}
+          icon={CalendarDays}
+          variant="primary"
+        />
+        <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 xl:grid-cols-4">
           {moments.map((moment) =>
             moment.battery ? (
               <Link
                 key={moment.id}
                 href={`/health-tests/baterias/${moment.battery.id}`}
-                className="group flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                className="group flex flex-col gap-3 rounded-2xl border border-border/70 bg-card p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-border hover:shadow-md"
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="flex size-9 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-foreground">
                     <moment.icon className="size-4.5" />
                   </span>
-                  <span className="rounded-full bg-success-soft px-2.5 py-1 text-[11px] font-semibold text-success-soft-foreground">
-                    {t("Activa")}
-                  </span>
+                  <BatteryStateBadge state="activa" />
                 </span>
                 <span className="flex flex-col gap-0.5">
                   <span className="text-[13px] font-bold text-foreground">
@@ -297,9 +311,15 @@ export function BatteriesPage() {
                   <span className="flex size-9 items-center justify-center rounded-xl bg-muted text-muted-foreground">
                     <moment.icon className="size-4.5" />
                   </span>
-                  <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
-                    {t("Próximamente")}
-                  </span>
+                  <StatusBadge
+                    status={t("Próximamente")}
+                    tone="slate"
+                    color={{
+                      bg: "var(--muted)",
+                      text: "var(--muted-foreground)",
+                      dot: "var(--muted-foreground)",
+                    }}
+                  />
                 </span>
                 <span className="flex flex-col gap-0.5">
                   <span className="text-[13px] font-bold text-foreground">
@@ -349,45 +369,52 @@ function BatteryCard({
   onAssign: (battery: Battery) => void;
 }) {
   const t = useT();
-  const stateStyle = {
-    activa: { bg: "var(--success-soft)", text: "var(--success-soft-foreground)" },
-    inactiva: { bg: "var(--muted)", text: "var(--muted-foreground)" },
-    borrador: { bg: "var(--warning-soft)", text: "var(--warning-soft-foreground)" },
-  }[battery.state];
+  const outlineAction =
+    "border-input bg-muted text-foreground hover:bg-secondary hover:text-foreground";
 
   return (
-    <article className="flex flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
-      <div className="flex items-start justify-between gap-3 px-4 pt-4">
-        <div className="flex min-w-0 items-center gap-3">
+    <article className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-card p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-border hover:shadow-md">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-foreground">
             <Layers className="size-5" />
           </span>
           <div className="flex min-w-0 flex-col gap-0.5">
-            <h3 className="truncate text-[13.5px] font-bold text-foreground">
+            <h3 className="truncate text-[13px] font-bold text-foreground">
               {battery.name}
             </h3>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="truncate text-[11px] font-medium text-primary">
               {battery.version} · {t("Creada")} {formatDate(battery.createdAt)}
             </span>
           </div>
         </div>
-        <span
-          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
-          style={{ backgroundColor: stateStyle.bg, color: stateStyle.text }}
-        >
-          {battery.state === "activa"
-            ? t("Activa")
-            : battery.state === "inactiva"
-              ? t("Inactiva")
-              : t("Borrador")}
-        </span>
+        <BatteryStateBadge state={battery.state} />
       </div>
 
-      <p className="px-4 text-[11.5px] leading-relaxed text-muted-foreground">
+      <p className="text-[11.5px] leading-relaxed text-muted-foreground">
         {battery.description}
       </p>
 
-      <div className="flex flex-col gap-2 px-4">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11.5px]">
+        <span className="flex items-center gap-1.5 text-muted-foreground">
+          <ClipboardList className="size-3.5 text-primary" />
+          {battery.testIds.length} {t("tests")}
+        </span>
+        <span className="flex items-center gap-1.5 text-muted-foreground">
+          <Users className="size-3.5 text-info" />
+          {assignedCount} {t("personas")}
+        </span>
+        <span className="col-span-2 flex items-center gap-1.5 text-muted-foreground">
+          <CheckCircle2 className="size-3.5 text-success" />
+          {battery.requiredCount} {t("obligatorios")} · {battery.optionalCount}{" "}
+          {t("opcionales")}
+        </span>
+      </div>
+
+      <div className="flex flex-col gap-1.5 border-t border-border pt-3">
+        <span className="text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
+          {t("Tests incluidos")}
+        </span>
         <div className="flex flex-wrap gap-1.5">
           {tests.map((test) => (
             <span
@@ -402,28 +429,16 @@ function BatteryCard({
         </div>
       </div>
 
-      <div className="mt-auto grid grid-cols-3 gap-2 border-t border-border px-4 py-3 text-[11.5px]">
-        <span className="flex items-center gap-1.5 text-muted-foreground">
-          <ClipboardList className="size-3.5 text-primary" />
-          {battery.testIds.length} {t("tests")}
-        </span>
-        <span className="flex items-center gap-1.5 text-muted-foreground">
-          <CheckCircle2 className="size-3.5 text-success" />
-          {battery.requiredCount} {t("obligatorios")} · {battery.optionalCount}{" "}
-          {t("opcionales")}
-        </span>
-        <span className="flex items-center gap-1.5 text-muted-foreground">
-          <Users className="size-3.5 text-info" />
-          {assignedCount} {t("personas")}
-        </span>
-      </div>
-
-      <div className="flex items-center gap-2 border-t border-border px-4 py-3">
+      <div className="mt-auto flex items-center gap-2 border-t border-border pt-3">
         <Link
           href={`/health-tests/baterias/${battery.id}`}
-          className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 text-[12px] font-semibold text-foreground transition-colors hover:bg-muted"
+          className={cn(
+            buttonVariants({ variant: "outline", size: "sm" }),
+            outlineAction,
+            "flex-1",
+          )}
         >
-          <Eye className="size-3.5" />
+          <Eye data-icon="inline-start" />
           {t("Ver detalle")}
         </Link>
         {hasAssign ? (
@@ -431,7 +446,7 @@ function BatteryCard({
             type="button"
             size="sm"
             variant="outline"
-            className="flex-1"
+            className={cn(outlineAction, "flex-1")}
             onClick={() => onAssign(battery)}
           >
             <Users data-icon="inline-start" />
