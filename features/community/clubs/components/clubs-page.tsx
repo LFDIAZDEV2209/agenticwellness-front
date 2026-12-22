@@ -81,7 +81,7 @@ export function ClubsPage() {
       <PageHeader
         title={t("Clubes")}
         description={t(
-          "Crea y gestiona clubes temáticos de la comunidad Agentic Wellness IA",
+          "Crea y gestiona clubes temáticos de la comunidad Vita by Antares",
         )}
         icon={Users}
         actions={

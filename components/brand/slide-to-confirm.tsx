@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * CTA de deslizar-para-confirmar (identidad Agentic Wellness): pill con el
+ * CTA de deslizar-para-confirmar (identidad Vita by Antares): pill con el
  * degradado violeta→índigo `--aw-cta` y thumb blanco arrastrable. Al llegar
  * el thumb al extremo derecho dispara
  * `onConfirm` (iniciar sesión). Alternativa de teclado: el thumb es

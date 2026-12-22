@@ -17,7 +17,7 @@ import {
 } from "@/lib/config/accent-colors";
 import "./globals.css";
 
-/* Tipografía del ERP de Agentic Wellness: Plus Jakarta Sans para display/headings, Inter
+/* Tipografía del ERP de Vita by Antares: Plus Jakarta Sans para display/headings, Inter
    para UI/cuerpo (mejor legibilidad en tablas y densidad de datos), Geist Mono
    intacto para código y cifras monoespaciadas. */
 const plusJakarta = localFont({
@@ -72,15 +72,17 @@ async function getRequestLanguage() {
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getRequestLanguage();
-  // D3: «IA» en español y «AI» en inglés.
-  const brand = lang === "en" ? "Agentic Wellness AI" : "Agentic Wellness IA";
+  // Lockup: nombre «Vita by Antares» (sin traducir) + descriptor; D3: «IA» en
+  // español y «AI» en inglés.
+  const brand = "Vita by Antares";
+  const descriptor = lang === "en" ? "Agentic Wellness AI" : "Agentic Wellness IA";
   return {
-    title: { default: `${brand} · ERP`, template: `%s · ${brand}` },
+    title: { default: `${brand} | ${descriptor}`, template: `%s · ${brand}` },
     applicationName: brand,
     description:
       lang === "en"
-        ? `${brand} clinical administration panel`
-        : `Panel de administración clínica de ${brand}`,
+        ? `Clinical administration panel for ${brand} · ${descriptor}`
+        : `Panel de administración clínica de ${brand} · ${descriptor}`,
     // ERP privado: nunca indexable. Los iconos salen de las convenciones de
     // archivo (favicon.ico, icon.png, apple-icon.png: Bubble Buddy) y de manifest.ts.
     robots: { index: false, follow: false },

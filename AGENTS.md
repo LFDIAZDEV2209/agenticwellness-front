@@ -8,21 +8,25 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-# Agentic Wellness Frontend � Agent Guide
+# Vita by Antares Frontend — Agent Guide
 
-Next.js 16, React 19, Tailwind CSS 4, Yarn 4. Frontend de la plataforma Agentic Wellness.
+Next.js 16, React 19, Tailwind CSS 4, Yarn 4. Frontend (ERP) de la plataforma Vita by Antares (antes Agentic Wellness).
 
 ## Identidad vigente — OBLIGATORIA
 
-- El producto activo es **Agentic Wellness** (`https://erp.agenticwellness.ai/`). La marca
+- El producto activo es **Vita by Antares** (antes Agentic Wellness; ERP en `https://erp.agenticwellness.ai/`).
+  «Agentic Wellness IA» / «Agentic Wellness AI» queda solo como descriptor en lockups (login, marca del
+  sidebar, `<title>`); en frases corridas usa solo «Vita by Antares» y en etiquetas estrechas «Vita».
+  Vita también es el nombre del asistente de IA: no escribas «Vita, tu asistente de Vita by Antares». Los
+  dominios, recursos AWS y claves técnicas `agenticwellness*` no cambian de nombre. La marca
   CoppAddresd/coppadresd quedó separada al corte `coppadresd-final-2026-11-22`; no uses sus logos,
   colores ni copy como referencia para trabajo nuevo.
 - El nombre de esta carpeta, paquetes, claves de almacenamiento y recursos AWS `cooppadresd-*` son
   identificadores técnicos históricos, no la marca del producto. No los renombres por cosmética y no
-  apagues recursos por su nombre: varios siguen siendo producción viva de Agentic Wellness.
+  apagues recursos por su nombre: varios siguen siendo producción viva de Vita by Antares.
 - La infraestructura `coppadresd-prod-*` y los repos `coppadresd-archive-*` pertenecen al producto
-  separado y quedan fuera de los despliegues de Agentic Wellness.
-- Toda UI, metadata, favicon, asset y documentación nueva debe usar la identidad Agentic Wellness.
+  separado y quedan fuera de los despliegues de Vita by Antares.
+- Toda UI, metadata, favicon, asset y documentación nueva debe usar la identidad Vita by Antares.
   Consulta también el `AGENTS.md` raíz y la decisión
   `.ai/knowledge/decisions/2026-11-25-separacion-infra-agenticwellness-coppadresd.md`.
 

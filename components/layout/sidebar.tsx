@@ -127,18 +127,23 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
             href="/dashboard"
             onClick={onCloseMobile}
             className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
-            aria-label={t("Agentic Wellness IA")}
+            aria-label={t("Vita by Antares")}
           >
             <span className="flex size-12 shrink-0 items-center justify-center">
               <Burbuja />
             </span>
             <span
               className={cn(
-                "font-heading text-sm font-bold tracking-tight text-foreground",
+                "flex min-w-0 flex-col leading-tight",
                 !open && "sr-only",
               )}
             >
-              {t("Agentic Wellness IA")}
+              <span className="truncate font-heading text-sm font-bold tracking-tight text-foreground">
+                {t("Vita by Antares")}
+              </span>
+              <span className="truncate text-[11px] font-medium text-muted-foreground">
+                {t("Agentic Wellness IA")}
+              </span>
             </span>
           </Link>
           {mobile && (

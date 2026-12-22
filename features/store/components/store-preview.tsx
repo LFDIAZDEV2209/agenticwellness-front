@@ -46,7 +46,7 @@ export function StorePreviewPage() {
     <div className="flex flex-col gap-5 p-4 sm:p-6 min-w-0">
       <PageHeader
         title={t("Previsualización de la persona")}
-        description={t("Así verán los productos las personas en la app móvil Agentic Wellness IA")}
+        description={t("Así verán los productos las personas en la app móvil Vita by Antares")}
         icon={Eye}
         actions={
           <Button variant="outline" size="sm" onClick={() => setReload((v) => v + 1)} disabled={loading}>
