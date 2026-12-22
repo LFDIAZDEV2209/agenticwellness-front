@@ -6,9 +6,11 @@ import {
   ArrowLeft,
   Award,
   CalendarDays,
+  BarChart3,
   CheckCircle2,
   ClipboardList,
   Layers,
+  ListChecks,
   PackageCheck,
   Users,
 } from "lucide-react";
@@ -16,6 +18,7 @@ import { useT } from "@/providers/i18n-provider";
 import { useAuth } from "@/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
+import { SectionHeader } from "@/components/layout/section-header";
 import { StatCard } from "@/components/feedback/stat-card";
 import {
   useCatalog,
@@ -29,6 +32,7 @@ import { formatDate } from "../../lib/format";
 import { StatSkeleton } from "../shared/module-chart-card";
 import { ModuleEmptyState, ModuleErrorState } from "../shared/module-states";
 import { categoryAccent, riskColors, scoreBarColor } from "../shared/colors";
+import { BatteryStateBadge } from "./battery-state-badge";
 import {
   AssignPatientsDialog,
   type AssignPatientOption,
@@ -77,8 +81,15 @@ export function BatteryDetailPage({ batteryId }: { batteryId: string }) {
   const battery = catalog.data.batteries.find((item) => item.id === batteryId);
   if (!battery) {
     return (
-      <div className="flex flex-col gap-4 p-4 sm:p-6">
-        <BackLink label={t("Volver a Baterías")} />
+      <div className="flex flex-col gap-5 p-4 sm:p-6">
+        <PageHeader
+          title={t("Baterías de evaluación")}
+          description={t(
+            "Conjuntos de tests aplicables según el momento del programa: inicial, seguimiento, nutricional, psicológica",
+          )}
+          icon={Layers}
+          actions={<BackLink label={t("Volver a Baterías")} />}
+        />
         <ModuleEmptyState
           title={t("Batería no encontrada")}
           description={t("La batería que buscas no existe o fue eliminada.")}
@@ -192,12 +203,6 @@ export function BatteryDetailPage({ batteryId }: { batteryId: string }) {
   const overallCoverage =
     totalSum === 0 ? 0 : Math.round((completedSum / totalSum) * 100);
 
-  const stateStyle = {
-    activa: { bg: "var(--success-soft)", text: "var(--success-soft-foreground)" },
-    inactiva: { bg: "var(--muted)", text: "var(--muted-foreground)" },
-    borrador: { bg: "var(--warning-soft)", text: "var(--warning-soft-foreground)" },
-  }[battery.state];
-
   const patientOptions: AssignPatientOption[] = rows.map((row) => ({
     id: row.patient.id,
     name: `${row.patient.firstName} ${row.patient.lastName}`,
@@ -208,8 +213,6 @@ export function BatteryDetailPage({ batteryId }: { batteryId: string }) {
 
   return (
     <div className="flex flex-col gap-5 p-4 sm:p-6 min-w-0">
-      <BackLink label={t("Volver a Baterías")} />
-
       <PageHeader
         title={battery.name}
         description={
@@ -217,31 +220,25 @@ export function BatteryDetailPage({ batteryId }: { batteryId: string }) {
         }
         icon={Layers}
         actions={
-          hasAssign ? (
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-input bg-muted text-foreground hover:bg-secondary hover:text-foreground"
-              onClick={() => setAssignOpen(true)}
-            >
-              <Users data-icon="inline-start" />
-              {t("Asignar personas")}
-            </Button>
-          ) : undefined
+          <>
+            <BackLink label={t("Volver a Baterías")} />
+            {hasAssign && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-input bg-muted text-foreground hover:bg-secondary hover:text-foreground"
+                onClick={() => setAssignOpen(true)}
+              >
+                <Users data-icon="inline-start" />
+                {t("Asignar personas")}
+              </Button>
+            )}
+          </>
         }
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <span
-          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
-          style={{ backgroundColor: stateStyle.bg, color: stateStyle.text }}
-        >
-          {battery.state === "activa"
-            ? t("Activa")
-            : battery.state === "inactiva"
-              ? t("Inactiva")
-              : t("Borrador")}
-        </span>
+        <BatteryStateBadge state={battery.state} />
         <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
           {battery.version}
         </span>
@@ -288,36 +285,34 @@ export function BatteryDetailPage({ batteryId }: { batteryId: string }) {
         />
       </div>
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
-        <div>
-          <h2 className="text-[14px] font-bold">
-            {t("Tests de la batería")}
-          </h2>
-          <p className="text-[12px] text-muted-foreground">
-            {t(
-              "Orden, obligatoriedad, frecuencia y severidad promedio por test.",
-            )}
-          </p>
-        </div>
+      <section className="flex flex-col overflow-hidden rounded-2xl border border-brand-blue-soft/40 bg-card shadow-xs">
+        <SectionHeader
+          title={t("Tests de la batería")}
+          description={t(
+            "Orden, obligatoriedad, frecuencia y severidad promedio por test.",
+          )}
+          icon={ListChecks}
+          variant="primary"
+        />
 
         {perTest.length === 0 ? (
-          <p className="py-8 text-center text-[12px] text-muted-foreground">
+          <p className="px-5 py-10 text-center text-[12px] text-muted-foreground">
             {t("Esta batería todavía no tiene tests configurados.")}
           </p>
         ) : (
-          <ul className="flex flex-col">
+          <ul className="flex flex-col px-5 py-2">
             {perTest.map((item, index) => {
               const risk = item.risk;
               const colors = riskColors(risk);
               return (
                 <li
                   key={item.test.id}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border/60 py-3 last:border-b-0"
+                  className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border/60 py-3 last:border-b-0 lg:grid lg:grid-cols-[1.25rem_1.5rem_minmax(0,1fr)_6rem_6.5rem_10.5rem_8rem_7.5rem]"
                 >
                   <span className="w-5 shrink-0 text-center text-[11px] font-semibold tabular-nums text-muted-foreground">
                     {index + 1}
                   </span>
-                  <span aria-hidden className="text-base">
+                  <span aria-hidden className="text-center text-base">
                     {item.test.icon}
                   </span>
                   <span className="min-w-0 flex-1 basis-48">
@@ -329,7 +324,7 @@ export function BatteryDetailPage({ batteryId }: { batteryId: string }) {
                     </span>
                   </span>
                   <span
-                    className="rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
+                    className="w-fit rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
                     style={{
                       backgroundColor: item.required
                         ? "var(--primary-soft)"
@@ -352,7 +347,7 @@ export function BatteryDetailPage({ batteryId }: { batteryId: string }) {
                     {item.patientsWith} {t("personas")} · {item.completed}{" "}
                     {t("completados")}
                   </span>
-                  <span className="flex w-28 shrink-0 items-center gap-2">
+                  <span className="flex w-28 shrink-0 items-center gap-2 lg:w-auto">
                     <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                       <span
                         className="block h-full rounded-full"
@@ -367,7 +362,7 @@ export function BatteryDetailPage({ batteryId }: { batteryId: string }) {
                     </span>
                   </span>
                   <span
-                    className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
+                    className="inline-flex w-fit items-center gap-1.5 justify-self-end rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
                     style={{ backgroundColor: colors.bg, color: colors.text }}
                   >
                     {item.average === null
@@ -382,21 +377,19 @@ export function BatteryDetailPage({ batteryId }: { batteryId: string }) {
       </section>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
-          <div>
-            <h2 className="text-[14px] font-bold">
-              {t("Promedio de puntaje por categoría")}
-            </h2>
-            <p className="text-[12px] text-muted-foreground">
-              {t("Puntajes normalizados; el riesgo corresponde a la clasificación registrada.")}
-            </p>
-          </div>
+        <section className="flex flex-col overflow-hidden rounded-2xl border border-brand-blue-soft/40 bg-card shadow-xs">
+          <SectionHeader
+            title={t("Promedio de puntaje por categoría")}
+            description={t("Puntajes normalizados; el riesgo corresponde a la clasificación registrada.")}
+            icon={BarChart3}
+            variant="primary"
+          />
           {categories.length === 0 ? (
-            <p className="py-6 text-center text-[12px] text-muted-foreground">
+            <p className="px-5 py-10 text-center text-[12px] text-muted-foreground">
               {t("Todavía no hay resultados completados.")}
             </p>
           ) : (
-            <ul className="flex flex-col gap-3">
+            <ul className="flex flex-col gap-3 p-5">
               {categories.map((category) => {
                 const risk = recordedRisk(batteryResults.filter((result) => ordered.find(({test}) => test.code === result.testCode)?.test.category === category.category));
                 const colors = riskColors(risk);
@@ -435,23 +428,21 @@ export function BatteryDetailPage({ batteryId }: { batteryId: string }) {
           )}
         </section>
 
-        <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
-          <div>
-            <h2 className="text-[14px] font-bold">
-              {t("Distribución por severidad")}
-            </h2>
-            <p className="text-[12px] text-muted-foreground">
-              {t("{count} resultados completados en la batería.", {
-                count: String(completedTotal),
-              })}
-            </p>
-          </div>
+        <section className="flex flex-col overflow-hidden rounded-2xl border border-brand-blue-soft/40 bg-card shadow-xs">
+          <SectionHeader
+            title={t("Distribución por severidad")}
+            description={t("{count} resultados completados en la batería.", {
+              count: String(completedTotal),
+            })}
+            icon={CheckCircle2}
+            variant="primary"
+          />
           {completedTotal === 0 ? (
-            <p className="py-6 text-center text-[12px] text-muted-foreground">
+            <p className="px-5 py-10 text-center text-[12px] text-muted-foreground">
               {t("Todavía no hay resultados completados.")}
             </p>
           ) : (
-            <ul className="flex flex-col gap-3">
+            <ul className="flex flex-col gap-3 p-5">
               {distribution.map((entry) => {
                 const colors = riskColors(entry.risk);
                 const width = Math.round((entry.count / completedTotal) * 100);
@@ -506,9 +497,9 @@ function BackLink({ label }: { label: string }) {
   return (
     <Link
       href="/health-tests/baterias"
-      className="inline-flex w-fit items-center gap-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+      className="inline-flex items-center gap-1.5 rounded-lg border border-input bg-muted px-3 py-1.5 text-[12px] font-semibold text-foreground transition-colors hover:bg-secondary"
     >
-      <ArrowLeft className="size-3.5" />
+      <ArrowLeft data-icon="inline-start" className="size-3.5" />
       {label}
     </Link>
   );
