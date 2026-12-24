@@ -10,7 +10,7 @@ import { openRenderer, versions, withChromium } from "./render.mjs";
 import { compareLayers, heroPreview, sheets } from "./review.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const assetsDir = resolve(root, "public/brand/perla-iris");
+const assetsDir = resolve(root, "scripts/brand/perla-iris");
 const evidenceDir = resolve(
   root,
   ".ai/operations/2026-12-01-agentic-design-v2/orb",

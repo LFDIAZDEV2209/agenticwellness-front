@@ -45,7 +45,7 @@ function StillFace({ expression }: { expression: StillExpression }) {
   const pose = STILL_FACES[expression];
   return (
     <svg className={styles.face} data-slot="vita-pearl-face" viewBox="0 0 100 100" focusable="false">
-      <g transform={`translate(${pose.x} ${pose.y})`}>
+      <g transform={`translate(${pose.x} ${pose.y + 5})`}>
         <ellipse cx="42.5" cy="43" rx="2.1" ry={pose.eye} />
         <ellipse cx="57.5" cy="43" rx="2.1" ry={pose.eye} />
         <path d={pose.mouth} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -119,7 +119,7 @@ export function VitaPearl({
     <span className={cn(styles.pearl, className)} data-slot="vita-pearl" data-expression={expression} aria-hidden="true">
       {!reduced && <canvas ref={canvasRef} className={styles.canvas} />}
       <span className={styles.fallback} data-pose={still}>
-        <Burbuja className={styles.body} />
+        <Burbuja className={styles.body} face={false} />
         <StillFace expression={still} />
       </span>
     </span>

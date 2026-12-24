@@ -37,6 +37,19 @@ type Ctx = CanvasRenderingContext2D;
 const N = 72;
 const AMPS = [0, 0, 0.032, 0.022, 0.014, 0.008];
 
+/** Silueta de Bubble Buddy: radio cada 15°, en sentido horario desde la derecha, medido sobre su arte. */
+const OUTLINE = [
+  0.99, 1.023, 1.036, 1.006, 0.96, 0.955, 0.965, 0.985, 1.015, 1.036, 1.036, 1.019,
+  0.99, 0.948, 0.914, 0.897, 0.893, 0.895, 0.895, 0.893, 0.891, 0.897, 0.914, 0.952,
+];
+/** Interpola la silueta con Catmull-Rom para que no se noten los 24 puntos medidos. */
+function outline(angle: number): number {
+  const at = (((angle / (Math.PI * 2)) * 24) % 24 + 24) % 24;
+  const i = Math.floor(at), f = at - i;
+  const [a, b, c, d] = [i + 23, i, i + 1, i + 2].map((k) => OUTLINE[k % 24]);
+  return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
+}
+
 const hsla = (c: Hsl, a: number) =>
   `hsla(${c[0].toFixed(1)},${c[1].toFixed(1)}%,${c[2].toFixed(1)}%,${a.toFixed(3)})`;
 const noiseK = (k: number, t: number) =>
@@ -49,6 +62,7 @@ export interface PearlRenderer {
 
 export function createPearlRenderer(layout: PearlLayout): PearlRenderer {
   const pts: [number, number][] = Array.from({ length: N }, () => [0, 0]);
+  const body = pts.map((_, i) => outline((i / N) * Math.PI * 2));
   const G: Geometry = { W: 0, H: 0, R: 0, cx: 0, gy: 0, yb: 0, sx: 1, sy: 1, ox: 0, oy: 0, tilt: 0 };
 
   function computeShape(m: PearlModel) {
@@ -61,7 +75,7 @@ export function createPearlRenderer(layout: PearlLayout): PearlRenderer {
     const think = m.state === "thinking" && !rm ? smooth(m.stateT / 0.8) : 0;
     for (let i = 0; i < N; i++) {
       const th = (i / N) * Math.PI * 2;
-      let r = 1;
+      let r = body[i];
       for (let k = 2; k <= 5; k++) {
         const n = rm ? (k === 2 ? 0.6 : k === 3 ? -0.4 : 0.3) : noiseK(k, t);
         r += wob * AMPS[k] * n * Math.sin(k * th + (rm ? k : t * (0.18 + k * 0.05)));
@@ -312,13 +326,13 @@ export function createPearlRenderer(layout: PearlLayout): PearlRenderer {
       const stirBoost = m.state === "thinking" ? 1 : 0;
       for (let p = 0; p < 4; p++) {
         const ang = tt * (0.35 + p * 0.09) * (p % 2 ? -1 : 1) * (1 + stirBoost * 0.6) + p * 1.57;
-        const rad = R * (0.34 + 0.14 * Math.sin(tt * 0.5 + p * 2.1));
+        const rad = R * (0.46 + 0.1 * Math.sin(tt * 0.5 + p * 2.1));
         const px = cx + Math.cos(ang) * rad * G.sx;
         const py = cy + Math.sin(ang) * rad * 0.85 * G.sy;
         const pr = R * (0.62 + 0.12 * Math.sin(tt * 0.7 + p));
         const pg = ctx.createRadialGradient(px, py, 0, px, py, pr);
-        pg.addColorStop(0, hsla(m.pig[p], 0.72));
-        pg.addColorStop(0.55, hsla(m.pig[p], 0.32));
+        pg.addColorStop(0, hsla(m.pig[p], 0.95));
+        pg.addColorStop(0.55, hsla(m.pig[p], 0.5));
         pg.addColorStop(1, hsla(m.pig[p], 0));
         ctx.fillStyle = pg;
         ctx.fillRect(cx - R * 2, cy - R * 2, R * 4, R * 4);
@@ -344,7 +358,7 @@ export function createPearlRenderer(layout: PearlLayout): PearlRenderer {
       if (fv > 0) {
         const fc = tf(c.gazeX * 0.2, -0.1 + c.gazeY * 0.16);
         const fg = ctx.createRadialGradient(fc[0], fc[1], 0, fc[0], fc[1], R * 0.62);
-        fg.addColorStop(0, hsla(highlight, 0.42 * fv));
+        fg.addColorStop(0, hsla(highlight, 0.24 * fv));
         fg.addColorStop(1, hsla(highlight, 0));
         ctx.fillStyle = fg;
         ctx.fillRect(cx - R * 2, cy - R * 2, R * 4, R * 4);
@@ -353,7 +367,7 @@ export function createPearlRenderer(layout: PearlLayout): PearlRenderer {
       const vg = ctx.createRadialGradient(cx - R * 0.22, cy - R * 0.3, R * 0.35, cx, cy + R * 0.05, R * 1.12);
       vg.addColorStop(0, hsla(shade, 0));
       vg.addColorStop(0.75, hsla(shade, 0.05));
-      vg.addColorStop(1, hsla(shade, dark ? 0.32 : 0.24));
+      vg.addColorStop(1, hsla(shade, dark ? 0.32 : 0.18));
       ctx.fillStyle = vg;
       ctx.fillRect(cx - R * 2, cy - R * 2, R * 4, R * 4);
       // Borde iridiscente (mitad interior del trazo, por el recorte)

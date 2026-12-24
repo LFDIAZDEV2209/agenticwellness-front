@@ -31,11 +31,6 @@
   display: grid;
 }
 
-.fallback[data-pose="listening"] { --pearl-iris: var(--pearl-cyan); }
-.fallback[data-pose="thinking"] { --pearl-pink: var(--pearl-edge); }
-.fallback[data-pose="caring"] { --pearl-cyan: var(--pearl-warm); }
-.fallback[data-pose="delight"] { --pearl-iris: var(--pearl-mint); }
-.fallback[data-pose="greet"] { --pearl-iris: var(--pearl-pink); }
 
 .fallback .body {
   inline-size: 100%;

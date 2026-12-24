@@ -123,18 +123,18 @@
 
   /* La perla conserva esta iluminación incluso sobre superficies oscuras. */
   --pearl-highlight: #fdfcff;
-  --pearl-core: #efeafc;
-  --pearl-edge: #bba8eb;
+  --pearl-core: #f3e8ff;
+  --pearl-edge: #cdb2fb;
   --pearl-iris: #a58ce8;
-  --pearl-cyan: #b7edf6;
-  --pearl-pink: #f5c9ed;
-  --pearl-shade: #594394;
+  --pearl-cyan: #a6d2fd;
+  --pearl-pink: #ffc8f2;
+  --pearl-shade: #8448e8;
   --pearl-ink: #2a1e4e;
-  --pearl-mint: #abe8d8;
+  --pearl-mint: #a9f8d6;
   --pearl-warm: #f8c7ad;
   --pearl-shadow: #302455;
   --pearl-glow: color-mix(in srgb, var(--pearl-iris) 32%, transparent);
-  --pearl-contact: color-mix(in srgb, var(--pearl-shade) 32%, transparent);
+  --pearl-contact: color-mix(in srgb, var(--pearl-shadow) 32%, transparent);
   --pearl-canvas-glow: color-mix(in srgb, var(--pearl-iris) 32%, transparent);
   --pearl-canvas-cyan: color-mix(in srgb, var(--pearl-cyan) 46%, transparent);
   --pearl-canvas-pink: color-mix(in srgb, var(--pearl-pink) 34%, transparent);
@@ -238,7 +238,7 @@
   --aw-action-outline: var(--aw-iris);
   --aw-action-hover: color-mix(in srgb, var(--aw-action) 94%, black);
 
-  --pearl-edge: #c6b8f0;
+  --pearl-edge: #cdb2fb;
   --pearl-shadow: #070411;
   --pearl-glow: color-mix(in srgb, var(--pearl-iris) 46%, transparent);
   --pearl-contact: #07041199;
