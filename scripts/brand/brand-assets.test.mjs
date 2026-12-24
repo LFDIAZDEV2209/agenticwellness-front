@@ -10,7 +10,7 @@ import { densities, night } from "./icons.mjs";
 import { pose } from "./options.mjs";
 
 const assets = fileURLToPath(
-  new URL("../../public/brand/perla-iris/", import.meta.url),
+  new URL("./perla-iris/", import.meta.url),
 );
 const evidence = fileURLToPath(
   new URL(

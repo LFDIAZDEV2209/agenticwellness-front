@@ -34,7 +34,7 @@ export function readPearlPalette(element: HTMLElement): PearlPalette {
   const shade = token("shade"), ink = token("ink"), shadow = token("shadow");
   const iris = token("iris"), cyan = token("cyan"), pink = token("pink");
   const mint = token("mint"), warm = token("warm");
-  const rest: PearlColorProfiles["rest"] = { pig: [edge, cyan, pink, mint], haloC: iris };
+  const rest: PearlColorProfiles["rest"] = { pig: [cyan, edge, mint, pink], haloC: iris };
   return {
     dark: style.colorScheme === "dark",
     highlight, core, edge, shade, ink, shadow, pink,

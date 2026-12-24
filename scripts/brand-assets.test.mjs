@@ -1,26 +1,24 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url));
-const canonical = JSON.parse(read("public/brand/perla-iris/brand-assets.json"));
 const rasterNames = ["icon-192.png", "icon-512.png", "maskable-512.png"];
 
-test("la identidad publicada coincide con el manifiesto Perla Iris", () => {
-  for (const [path, source] of [
-    ["public/brand/agentic-wellness-symbol.svg", "perla-iris.svg"],
-    ...rasterNames.map((name) => [`public/brand/${name}`, name]),
-  ]) {
-    const file = read(path);
-    const bytes = path.endsWith(".svg") ? Buffer.from(file.toString().replace(/\r\n/g, "\n")) : file;
-    assert.equal(bytes.length, canonical.assets[source].bytes, path);
-    assert.equal(createHash("sha256").update(bytes).digest("hex"), canonical.assets[source].sha256, path);
+// Vita es el Bubble Buddy. Las imágenes salen de `scripts/brand/build_vita_buddy.py`
+// del repositorio de la app del paciente; la Perla Iris anterior ya no se publica.
+test("se publican los iconos y las imágenes de Vita, sin la Perla Iris", () => {
+  for (const [name, size] of [["icon-192.png", 192], ["icon-512.png", 512], ["maskable-512.png", 512]]) {
+    const file = read(`public/brand/vita/${name}`);
+    assert.deepEqual([file.readUInt32BE(16), file.readUInt32BE(20)], [size, size], name);
   }
+  for (const name of ["vita.webp", "vita-body.webp"]) {
+    assert.equal(read(`public/brand/vita/${name}`).toString("latin1", 8, 12), "WEBP", name);
+  }
+  assert.throws(() => read("public/brand/perla-iris/icon-192.png"));
 });
 
-// Favicon del ERP: Bubble Buddy (2026-12-18). Es independiente de la Perla Iris
-// (hero, expresiones, PWA y Android siguen saliendo de brand-assets.json).
+// Favicon del ERP: Bubble Buddy (2026-12-18).
 test("el favicon del ERP es el Bubble Buddy: ICO 16/32/48, icon.png y apple-icon opaco", () => {
   const ico = read("app/favicon.ico");
   assert.deepEqual([...ico.subarray(0, 6)], [0, 0, 1, 0, 3, 0]);
@@ -35,14 +33,14 @@ test("el favicon del ERP es el Bubble Buddy: ICO 16/32/48, icon.png y apple-icon
 
 test("el webmanifest publica las variantes canónicas con propósito correcto", () => {
   const manifest = read("app/manifest.ts").toString();
-  for (const name of rasterNames) assert.ok(manifest.includes(`"/brand/perla-iris/${name}"`), name);
+  for (const name of rasterNames) assert.ok(manifest.includes(`"/brand/vita/${name}"`), name);
   assert.match(manifest, /maskable-512\.png"[\s\S]+?purpose: "maskable"/);
 });
 
 test("login, barra lateral y push no referencian activos heredados", () => {
   for (const path of [
     "app/login/page.tsx",
-    "features/auth-common/components/login/brand-orb.tsx",
+    "features/auth-common/components/login/brand-lockup.tsx",
     "components/layout/sidebar.tsx",
     "app/firebase-messaging-sw.js/route.ts",
   ]) assert.doesNotMatch(read(path).toString(), /LogoIndividual|LogoConLetras|unsplash/i, path);

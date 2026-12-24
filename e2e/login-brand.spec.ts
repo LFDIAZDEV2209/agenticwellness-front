@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { expectPaintedFace, heroCanvas, heroPearl, readFrame } from "./fixtures/vita-pearl";
 
-const base = "/brand/perla-iris";
+const base = "/brand/vita";
 const submit = (page: Page) => page.getByRole("button", { name: "Comencemos" });
 const loginRoute = "**/api/auth/login";
 
@@ -34,7 +34,7 @@ test("publica la Burbuja viva, favicon, apple icon, manifest y noindex", async (
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Inicia sesión");
   await expect(heroPearl(page)).toHaveAttribute("aria-hidden", "true");
   await expectPaintedFace(page);
-  expect(images.filter((url) => /perla-iris\/(hero-|expressions\/)/.test(url))).toEqual([]);
+  expect(images.filter((url) => /perla-iris/.test(url))).toEqual([]);
   await expect(page.locator("canvas")).toHaveCount(1);
   await expect(page.locator("animate, [role=slider]")).toHaveCount(0);
   expect(images.filter((url) => !url.startsWith(new URL(page.url()).origin) || /LogoIndividual|LogoConLetras|unsplash/i.test(url))).toEqual([]);
